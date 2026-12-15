@@ -1,0 +1,197 @@
+/* 军部名册 */
+aside{--accent:#eccb91;--sub:#b5c6cc;--strong:#fff7e4;--body:#e3e7e4;--faint:#d9cdab42;--band:#213f59;--wash:#70a6c41e;--navy:#112532;--pad:21px;position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;min-width:0;text-align:left;color:var(--body);background:linear-gradient(155deg,#1d35495c,transparent 62%),var(--navy);border:1px solid #a58c61;box-shadow:0 3px 10px #0004;container-type:inline-size}
+aside.allies{--accent:#e4d4ad;--sub:#c0d0c5;--strong:#fff8e5;--body:#e4e8dd;--faint:#c6d6b63a;--band:#224939;--navy:#112c2a;--wash:#73b2a121}
+aside:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:6;opacity:.047;background:var(--grain)}
+aside .register,aside .detail{position:relative;z-index:1;min-width:0;min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden;}
+aside .register[hidden],aside .detail[hidden]{display:none}
+aside .tree,.record{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-color:#b499684a transparent;scrollbar-width:thin;flex:1;min-height:0}
+aside button{text-align:left}
+aside button:hover{background-color:var(--wash);filter:none}
+.chief{width:100%;justify-content:flex-start;flex:none;position:relative;min-height:102px;gap:20px;padding:23px 24px;background:linear-gradient(115deg,var(--band),#0001);border-top:3px solid #b99555;border-bottom:1px solid var(--faint);--size:68px}
+.chief>.portrait{border-radius:50%;border:2px solid #182536;outline:1px solid var(--accent);outline-offset:3px}
+.chief>span:not(.portrait){flex:1;min-width:0}
+.chief .icon{color:var(--accent);margin-left:auto}
+.headCopy{position:relative;flex:1;min-width:0}
+.overline{display:block;color:var(--accent);font-size:14px;letter-spacing:.08em;line-height:1.5}
+.bigword{display:block;font-size:27px;line-height:1.35;letter-spacing:.045em;color:var(--strong);margin:4px 0}
+.foreign{display:block;color:var(--sub);font:italic 15px/1.36 Georgia,serif;overflow-wrap:anywhere}
+.total{display:flex;justify-content:space-between;align-items:center;min-height:51px;flex:none;gap:7px;margin:0;padding:8px 18px;background:#0002;border-block:1px solid var(--faint);font-size:15px;color:var(--sub)}
+.total strong{font:20px Georgia;color:var(--strong);font-variant-numeric:tabular-nums}
+.total button{display:flex;align-items:center;color:var(--accent);gap:5px;white-space:nowrap}
+.total .icon{width:16px;height:16px}
+.treeTitle{display:flex;align-items:center;gap:10px;min-height:55px;flex:none;margin:4px var(--pad) 0;color:var(--accent)}
+.treeTitle .star{width:16px;height:16px;color:var(--accent)}
+.treeTitle h3{margin:0;font:18px/1.3 var(--ui-font);letter-spacing:.12em;white-space:nowrap}
+.treeTitle i{height:1px;flex:1;background:var(--faint)}
+.treeTitle .minor{padding:7px 0;color:var(--sub);font-size:13px;white-space:nowrap}
+.tree{padding:0 12px 10px}
+.level{position:relative;display:flex;align-items:stretch;min-width:0;isolation:isolate}
+.level.d0{min-height:68px;border-bottom:1px solid var(--faint)}
+.level.d0.unfolded{background:linear-gradient(90deg,#d2b27729,var(--band));box-shadow:inset 0 1px var(--faint),inset 0 -1px var(--faint)}
+.fold{display:grid;place-items:center;flex:none;width:28px;color:var(--accent)}
+.fold .icon{width:17px;height:17px}
+.fold[aria-expanded=true] .icon{transform:rotate(90deg)}
+.fold.empty{pointer-events:none}
+.openUnit{display:flex;align-items:center;gap:13px;min-width:0;flex:1;padding:8px 12px 8px 0}
+.unitCopy{display:block;flex:1;min-width:0;line-height:1.32}
+.unitCopy b{display:block;overflow-wrap:anywhere;color:var(--strong);font-size:18px;letter-spacing:.035em;font-weight:400}
+.unitCopy small{display:block;margin-top:3px;color:var(--sub);font-size:14px;line-height:1.25}
+.openUnit em{flex:none;font:17px Georgia;color:var(--accent);font-variant-numeric:lining-nums tabular-nums}
+.d0 .openUnit{gap:15px}
+.d0 .portrait{width:38px;height:38px}
+.d0 .designation small{font-size:13px}
+.branch{position:relative;margin-left:19px;padding:4px 0 7px}
+.branch:before{content:"";position:absolute;left:0;top:0;bottom:9px;border-left:1px solid var(--faint)}
+.branch .level{min-height:39px}
+.branch .openUnit{gap:9px;padding-block:6px}
+.branch .unitCopy b{font-size:15px;letter-spacing:0}
+.branch .fold{width:25px}
+.branch .openUnit .icon{width:17px;height:17px;color:var(--sub)}
+.branch .openUnit em{font-size:15px;color:var(--sub)}
+.branch .branch{padding-block:2px}
+.branch .branch .level{min-height:36px}
+.branch .branch b{font-size:14px;color:var(--sub)}
+.twig{display:block;width:12px;height:1px;flex:none;background:var(--accent)}
+.tree .level.active{background:linear-gradient(90deg,#dfb97938,#d8b16011);box-shadow:inset 3px 0 0 var(--accent)}
+.level.active .openUnit b,.level.active .openUnit em{color:var(--accent)}
+.footlabel{text-align:center;font-size:13px;color:var(--sub);margin:19px 0 4px}
+.end{display:flex;justify-content:center;flex:none;margin:18px auto 28px}
+.flour{width:86px;height:16px;color:var(--accent)}
+.insignia,.flagHero{display:flex;align-items:center;justify-content:center;flex:none}
+.insignia{width:38px}
+.insignia .flag{width:100%}
+.insignia:has(.flag+.flag) .flag{width:63%}
+.insignia .flag+.flag{margin-left:-25%}
+.level.ancestor .unitCopy b{color:var(--accent)}
+
+/* 部队详情与人物档案共用导航、正文和关系链接 */
+.detail{--accent:#f0ce8b;--sub:#d7c8a9;--body:#f5efd8;--strong:#fff3cf;--faint:#cfaa635c;--band:#193e72;--navy:#10233e;color:var(--body);background:linear-gradient(90deg,#0003,transparent 14%,transparent 86%,#0003),linear-gradient(175deg,var(--band),var(--navy) 60%)}
+.allies .detail{--band:#195040;--navy:#0a2824}
+.detailTitle{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:49px;flex:none;padding:7px 26px 0;background:#0002;color:var(--strong)}
+.detailTitle>b{font-size:18px;letter-spacing:.19em;font-weight:400;white-space:nowrap}
+.detailTitle button{gap:6px;min-height:35px;color:var(--accent);font-size:14px}
+.detailTitle .back{justify-self:start}
+.detailTitle .icon{width:17px;height:17px}
+.detailTitle [data-close]{justify-self:end;min-width:28px}
+.record{--pad:20px;margin:0 6px 10px;padding-bottom:12px}
+.identity{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:11px 20px 14px;background:repeating-conic-gradient(from -1deg at 50% 33%,#fff7b909 0deg,#fff7b900 4deg,#fff7b900 9deg),radial-gradient(ellipse at 50% 33%,#d6af5a38,transparent 69%)}
+.identity-copy{width:100%;overflow-wrap:anywhere;line-height:1.45}
+.identity-copy small{display:block;color:var(--accent);font-size:13px;letter-spacing:.12em}
+.identity-copy strong{display:block;margin:2px 0;color:var(--strong);font-size:25px;line-height:1.32;font-weight:400;letter-spacing:.08em}
+.identity-copy em{display:block;font:italic 14px/1.4 Georgia,serif;color:var(--sub)}
+.record h3{display:flex;align-items:center;gap:9px;min-height:41px;margin:13px var(--pad) 4px;color:var(--accent);font:17px/1.3 var(--ui-font);letter-spacing:.1em}
+.record h3:before{content:"✴";font:16px Georgia,serif}
+.record h3 i,.record h3:not(:has(i)):after{content:"";height:1px;flex:1;background:var(--faint)}
+.record h3 span{color:var(--sub);font:14px Georgia,var(--ui-font);letter-spacing:0}
+.record p{margin:6px var(--pad) 10px;font-size:15px;line-height:1.86;overflow-wrap:anywhere}
+.record p b,.leaderlink b{color:var(--strong);font-weight:400}
+.record .location{display:flex;align-items:start;gap:6px;margin-block:3px 6px}
+.location .ornament{width:17px;height:17px;margin-top:5px;color:var(--accent);flex:none}
+.location span{margin-left:auto;color:var(--accent);font-size:14px;flex:none;max-width:42%}
+.brigade{width:calc(100% - 2 * var(--pad));min-height:45px;margin:0 var(--pad);padding:9px 0;gap:9px;color:var(--strong);border-bottom:1px solid var(--faint)}
+.brigade .icon,.facts .icon{width:18px;height:18px;color:var(--accent);stroke-width:1.4}
+.brigade b{flex:1;font-weight:400;font-size:16px;overflow-wrap:anywhere}
+.brigade span:not(.portrait){max-width:41%;color:var(--sub);font-size:13px;text-align:right}
+.brigade .icon:last-child{width:16px}
+.brigade.officer{min-height:54px;--size:32px}
+
+/* 帝国仪典 */
+.detail:not(.gallery):before{content:"";position:absolute;inset:5px;border:1px solid #d2ad69a6;box-shadow:0 0 0 2px #05111c99,inset 0 0 0 2px #06142488;pointer-events:none;z-index:4}
+.corn{position:absolute;z-index:5;color:#d5af67;width:26px;height:26px;pointer-events:none}
+.nw{top:5px;left:5px}
+.ne{top:5px;right:5px;transform:scaleX(-1)}
+.sw{left:5px;bottom:5px;transform:scaleY(-1)}
+.se{right:5px;bottom:5px;transform:scale(-1)}
+.regalia{--d:78px;position:relative;display:grid;place-items:center;isolation:isolate;flex:none;width:calc(var(--d)*1.73);height:calc(var(--d)*1.46);margin-bottom:4px;pointer-events:none}
+.regalia>svg{position:absolute;display:block;height:auto}
+.regalia .wreath{width:80%;aspect-ratio:1;z-index:2;bottom:-3%;filter:drop-shadow(1px 2px 1px #080a12)}
+.regalia .banner{width:56%;aspect-ratio:66/58;bottom:21%;z-index:-1;filter:drop-shadow(0 3px 3px #06111bc9)}
+.regalia .b1{left:-20%;transform:rotate(-30deg) scaleX(-1)}
+.regalia .b2{right:-20%;transform:rotate(30deg)}
+.regalia .eag{z-index:3;top:-4%;width:39%;aspect-ratio:88/39;filter:drop-shadow(1px 2px 1px #0009)}
+.regalia .portrait,.seal{width:var(--d);height:var(--d);margin-top:7%;border:2px solid #fae8a7;outline:1px solid #5a381f;box-shadow:0 0 0 3px #80582a,0 0 0 5px #f5d185,0 3px 10px 6px #0006}
+.seal{display:grid;place-items:center;border-radius:50%;background:radial-gradient(var(--band),var(--navy));color:var(--accent)}
+.seal .icon{width:46%;height:46%;stroke-width:1.1}
+.leaderlink{display:flex;align-items:center;margin-top:6px;color:var(--sub);font-size:14px}
+.leaderlink b{font-size:16px}
+.leaderlink .icon{width:16px;margin-left:4px}
+.facts{display:flex;align-items:center;min-height:45px;margin:0 var(--pad);padding:7px 0;gap:7px;border-block:3px double var(--faint);color:var(--sub);font-size:14px}
+.facts>b{color:var(--strong);font-size:16px;font-weight:400}
+.facts span{margin-left:auto}
+.facts em{font:19px Georgia;color:var(--strong)}
+
+/* 肖像画廊 */
+.detail.gallery{background:linear-gradient(160deg,#25303a,#191f23 58%);--accent:#e8c48d;--strong:#fff4db;--body:#ede6d8;--faint:#d9cdab39}
+.gallery .detailTitle{background:#11191e;padding-top:0;min-height:52px}
+.gallery .record{margin:0;--pad:23px}
+.personIdentity{position:relative;isolation:isolate;overflow:hidden;padding:24px var(--pad);border-bottom:1px solid var(--faint)}
+.personIdentity.muralmode{justify-content:flex-end;min-height:clamp(275px,94cqw,340px);text-align:left;background:#151c1f;padding-bottom:20px}
+.mural{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#161716}
+.mural img{width:var(--imgw);min-width:340px;position:absolute;left:50%;top:36%;transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y)));filter:saturate(var(--sat)) brightness(var(--light)) sepia(.12)}
+.mural:after{position:absolute;content:"";inset:0;background:linear-gradient(0deg,#12191d 0%,#12191dec 20%,#12191d08 65%)}
+.muralmode .identity-copy{text-shadow:0 2px 3px #100e0a}
+.personIdentity strong{font-size:30px}
+.gallery .identity-copy em{color:#dedacb}
+.gallery .record h3{border-bottom:1px solid var(--faint);margin-top:16px}
+.gallery .record h3:before,.gallery .record h3:after{display:none}
+.gallery .record h3 span{margin-left:auto}
+.gallery .identity+p{margin-top:16px}
+@container(max-width:343px){
+ .chief{gap:13px;padding:15px;--size:58px}
+ .bigword{font-size:22px}
+ .foreign{font-size:13px}
+ .treeTitle{margin-inline:16px;min-height:46px}
+ .tree{padding-inline:9px}
+ .openUnit,.d0 .openUnit{gap:9px}
+ .unitCopy b{font-size:16px}
+ .openUnit em{font-size:15px}
+ .fold{width:22px}
+ .total{font-size:14px;padding:7px 14px;min-height:45px}
+ .total strong{font-size:18px}
+ .detailTitle{padding-inline:26px}
+ .detailTitle>b{font-size:17px}
+ .record,.gallery .record{--pad:16px}
+ .regalia{--d:68px}
+ .identity-copy strong{font-size:23px}
+ .personIdentity strong{font-size:26px}
+ .record h3{font-size:16px}
+}
+
+/* 窄屏共享地图区域，军旗开关本侧名册。 */
+@media(max-width:980px){
+ :root{--panel:min(90vw,340px);--mast:62px}
+ aside{position:absolute;inset:0 auto 0 0}
+ #allied{left:auto;right:0}
+ .army,.army[aria-expanded=true]{width:min(27vw,194px);gap:7px;font-size:15px}
+ .army small{display:none}
+ .army .flag{width:28px}
+ .army .flags .flag+.flag{margin-left:-10px}
+ h1{font-size:21px}
+ .compass{width:55px;top:calc(var(--mast) + 6px)}
+}
+@media(max-width:680px){
+ header{padding-inline:7px}
+ .army,.army[aria-expanded=true]{width:clamp(51px,16vw,82px);padding:4px;height:42px;gap:0}
+ .army .icon,.army span:not(.flags),.date span,.date i{display:none}
+ .army .flag{width:26px}
+ .army .flags .flag+.flag{margin-left:-9px}
+ h1{font-size:clamp(17px,5.2vw,22px);letter-spacing:.09em}
+ .date{padding:4px 0 0}
+ time{letter-spacing:0;font-size:clamp(10px,3.1vw,13px)}
+ .compass{width:48px}
+ .credit{font-size:10px}
+}
+@media(max-width:350px){
+ #layers .icon:last-child{display:none}
+ #layers{gap:3px;font-size:14px}
+}
+@media(max-height:500px){
+ :root{--mast:49px}
+ .chief{min-height:63px;--size:42px;padding:8px 14px}
+ .bigword{font-size:18px}
+ .chief .foreign{display:none}
+ .total,.treeTitle{min-height:36px;padding-block:4px}
+ .treeTitle{margin-block:0}
+ h1{font-size:19px;margin-bottom:2px}
+ .compass{width:44px}
+}

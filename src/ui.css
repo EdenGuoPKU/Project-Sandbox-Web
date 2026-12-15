@@ -1,0 +1,171 @@
+*{box-sizing:border-box}
+:root{
+ --ink:#14212a;--dark:#101a20;--gold:#d9ba79;--rule:#b6995e;--fine:#dabb7840;--paper:#f7f1df;
+ --panel:clamp(300px,23.5vw,368px);--mast:84px;
+ --pad:clamp(16px,1.5vw,30px);--control:41px;
+ --font:"Noto Sans SC","Microsoft YaHei UI","PingFang SC",sans-serif;
+ --ui-font:"STZhongsong","华文中宋","Songti SC","Noto Serif CJK SC",var(--font);
+ --grain:url("data:image/svg+xml,%3Csvg viewBox='0 0 165 165' xmlns='http://www.w3.org/2000/svg' width='165' height='165'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0H165V165H0Z' fill='%23fff' opacity='.05' filter='url(%23n)'/%3E%3C/svg%3E")
+}
+body{margin:0;background:var(--ink);font:500 15px/1.45 var(--font);color:var(--paper);overflow:hidden;user-select:none}
+/* 地图的队列文字从画布读取界面字体，地名仍由制图层排版。 */
+header,aside,.tools,#loading,#leaders,#tip,#scene{font-family:var(--ui-font);font-synthesis-weight:none}
+[hidden]{display:none!important}
+.defs{width:0;height:0;position:absolute}
+button{padding:0;font:inherit;color:inherit;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+button:focus-visible{outline:2px solid #ffdd98;outline-offset:-3px}
+button:hover{background-color:#f5d58b17;color:#fff3c6}
+button:active{color:var(--gold)}
+.icon{height:21px;width:21px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.flag{width:clamp(48px,5.9vh,66px);aspect-ratio:66/58;filter:drop-shadow(1px 3px 2px #0008);flex:none}
+/* 悬浮战签。中央纸色退到透明，鼠标可以直接拖动下方地图。 */
+header{position:absolute;inset:0 0 auto;z-index:4;pointer-events:none;height:var(--mast);display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.army{pointer-events:auto;width:min(245px,21vw);height:74%;padding:0 15px;gap:14px;position:relative;isolation:isolate;text-align:left;font-size:19px;letter-spacing:.13em;line-height:1.25;text-shadow:0 1px 1px #0009;filter:drop-shadow(0 3px 3px #31190080)}
+.army:before,.army:after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px)}
+.army:before{background:linear-gradient(#fff2bf,#98612b,#ecc681,#624824)}
+.army:after{inset:2px;background:linear-gradient(0deg,#0d2039,#234972);border-block:1px solid #311a07}
+.army.allies{text-align:right}
+.army.allies:after{background:linear-gradient(0deg,#0b2825,#18503f)}
+.army[aria-expanded=true]{width:calc(var(--panel) - 24px)}
+.army.french[aria-expanded=true]:after{background:linear-gradient(10deg,#234972,#4674a4)}
+.army.allies[aria-expanded=true]:after{background:linear-gradient(10deg,#18503f,#377965)}
+.army:hover{background:none;filter:brightness(1.16) drop-shadow(0 3px 3px #31190080)}
+.army small{font:10px/1.2 Georgia,serif;letter-spacing:.17em;display:block;color:#ecd09e;white-space:nowrap;margin-top:4px}
+.army .flag{width:39px}
+.flags{display:flex}
+.flags .flag+.flag{margin-left:-15px;transform:translateY(4px)}
+.army .icon{width:17px;color:#e3c188}
+.army.french .icon{margin-left:auto}
+.army.allies .icon{margin-right:auto}
+.army.french[aria-expanded=true] .icon,.army.allies[aria-expanded=false] .icon{transform:rotate(180deg)}
+.mast{flex:1;display:grid;justify-items:center;align-items:center;color:#231e15;text-shadow:0 1px 2px #fff8e0,0 0 8px #ffefba;height:100%;position:relative;z-index:-1;text-align:center}
+.mast:before{content:"";position:absolute;inset:0 0 -10px;max-width:1030px;margin:auto;z-index:-1;background:radial-gradient(ellipse at 50% 0%,#f6e6bf 0%,#f6e6bfef 40%,#f6e6bfce 51%,transparent 70%)}
+h1{margin:0 0 5px;font:normal clamp(26px,2.25vw,38px)/1.18 var(--ui-font);letter-spacing:.19em;padding-left:.19em}
+.date{display:flex;align-items:center;justify-content:center;gap:12px;color:#332918;font:clamp(10px,.79vw,13px)/1.2 Georgia,serif;letter-spacing:.2em;border-top:1px solid #74491b91;padding:4px 9px 0;position:relative;white-space:nowrap}
+time{font:clamp(12px,.9vw,15px)/1.2 var(--ui-font);letter-spacing:.085em;font-variant-numeric:lining-nums}
+.date i,.date:before,.date:after{width:5px;height:5px;transform:rotate(45deg);background:#805624}
+.date:before,.date:after{content:"";position:absolute;top:-3px;left:-4px}
+.date:after{right:-4px;left:auto}
+
+/* 留下中央战签作为恢复入口，四角腾出的空间重新参与地图排版。 */
+.ui-hidden :is(.army,aside,.compass,footer,nav){display:none}
+.ui-hidden .shade{background:none}
+.mast>div{position:relative}
+#showUI{display:none;position:absolute;inset:0;pointer-events:auto;background:none}
+.ui-hidden #showUI{display:flex}
+#showUI:is(:hover,:focus-visible):after{content:"显示界面 · H";position:absolute;top:calc(100% + 7px);padding:3px 12px;white-space:nowrap;color:#ffe5b0;background:var(--ink);border:1px solid var(--gold);border-radius:4px;font-size:13px;text-shadow:none;pointer-events:none}
+
+#loading{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:20px;background:var(--grain),var(--ink);color:var(--paper);letter-spacing:.08em}
+#loading button{padding:8px 20px;border:1px solid var(--rule);color:var(--gold)}
+main{display:flex;height:100dvh}
+#field{flex:1;min-width:0;position:relative;overflow:hidden;background:#d4c29b;isolation:isolate;container-type:inline-size}
+#scene,.shade,#leaders{position:absolute;inset:0;width:100%;height:100%}
+#scene{touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+.shade,#leaders,.compass{pointer-events:none}
+.shade{box-shadow:inset 0 0 62px #41280d52;background:radial-gradient(ellipse 275px 104px at left bottom,#fff1d8cc 16%,#fff0cc90 63%,transparent)}
+aside{position:relative;width:var(--panel);margin-top:var(--mast);display:flex;flex-direction:column;flex:none;box-shadow:0 0 15px #16100699;z-index:2}
+
+/* 黄铜仪表、双行铜版刻度。 */
+.compass{position:absolute;right:var(--pad);top:calc(var(--mast) + 15px);width:clamp(82px,6.8vw,118px);filter:drop-shadow(1px 3px 3px #28190080)}
+footer,nav{position:absolute;bottom:calc(var(--pad) + 8px)}
+footer{left:var(--pad);pointer-events:none}
+nav{right:var(--pad)}
+.tools,#tip{display:flex;align-items:center;padding:4px 11px;border-radius:7px;border:1px solid #fff0b4;box-shadow:0 0 0 1px #714f25,0 0 0 2px #2a2014,0 5px 9px #2d1c0ab3,inset 0 0 0 1px #a37542,inset 0 0 0 3px #ffe3a575,inset 0 0 0 4px #31200e;background:linear-gradient(0deg,#171719,#25333d 55%,#3c4952)}
+.tools{pointer-events:auto}
+footer>.tools{position:relative}
+.tools:not(#options):before,.tools:not(#options):after{position:absolute;content:"";width:6px;height:6px;top:calc(50% - 3px);left:4px;background:radial-gradient(circle at 37% 25%,#fff6c1,#c08641 60%,#845a30);box-shadow:0 0 0 1px #49361a;border-radius:100%}
+.tools:not(#options):after{left:auto;right:4px}
+.tools button{height:var(--control);min-width:var(--control);padding:0 12px;color:#ffe5b0;text-shadow:0 1px 1px #0c1114}
+.tools button:hover{background:#f8c87329;color:#ffd674}
+.tools button:active{transform:translateY(1px)}
+.tools button+button,.legend{border-left:1px solid #e5be844d;box-shadow:-1px 0 #061016}
+#layers{gap:8px;font-size:16px}
+#layers .icon:last-child{width:15px;transform:rotate(-90deg)}
+#layers[aria-expanded=true] .icon:last-child{transform:rotate(90deg)}
+.legend{padding:0 10px 0 14px;display:flex;gap:15px;font-size:15px;color:#f1d498}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend span:before{content:"";width:15px;height:17px;border:1px solid #ebd09a;background:#2a5d96;clip-path:polygon(5% 0,95% 0,95% 70%,50% 100%,5% 70%);box-shadow:inset 0 -3px #e0b96d}
+.legend span:nth-child(2):before{background:#186340}
+.legend span:last-child:before{background:#fff4cf}
+.credit{position:absolute;bottom:calc(-1 * var(--pad) - 4px);font-size:11px;line-height:15px;white-space:nowrap;letter-spacing:.05em;color:#171a1c;text-shadow:0 0 2px #ffefc4,0 0 4px #fff7c6}
+.scale{width:fit-content;margin:0 0 14px 3px;color:#512913;text-shadow:0 0 3px #fff1c9,0 0 5px #fff9e7;position:relative;filter:drop-shadow(0 0 4px #fff4d3)}
+.scale:before{content:"";position:absolute;inset:-10px -20px;z-index:-1;background:radial-gradient(ellipse,#f6e6c5,transparent 74%)}
+#ruler{display:flex;justify-content:space-between;margin-bottom:8px;font:bold 14px/1.1 Georgia,serif;white-space:nowrap}
+#ruler span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}
+#bar{position:relative;height:10px;box-shadow:inset 0 0 0 1px #673d20;background:repeating-linear-gradient(90deg,#673d20 0 25%,#f4dfb2 25% 50%) top/100% 6px no-repeat,repeating-linear-gradient(90deg,#f4dfb2 0 25%,#673d20 25% 50%)}
+#bar:before,#bar:after{content:"";position:absolute;top:-5px;width:6px;height:15px;left:-3px;background:#673d20;clip-path:polygon(50% 0,100% 20%,62% 40%,62% 100%,38% 100%,38% 40%,0 20%)}
+#bar:after{left:auto;right:-3px}
+#bar i{position:absolute;left:25%;top:-5px;height:15px;border-left:1px solid #673d20}
+#bar i+i{left:50%}
+#bar i:last-child{left:75%}
+footer #options{position:absolute;bottom:calc(100% + 14px);flex-direction:column;align-items:stretch;min-width:170px;padding:6px}
+#options button{justify-content:flex-start;gap:10px;box-shadow:none;border:0}
+#options button+button{border-top:1px solid #ab8d5e44}
+#options button:before{content:"";width:14px;height:14px;border:1px solid var(--gold);font:700 14px/13px var(--font)}
+#options [aria-pressed=true]:before{content:"✓";color:var(--ink);background:var(--gold)}
+/* 同一幅肖像按人物设定取景，地图、横条和详情共用。 */
+.portrait{width:var(--size);height:var(--size);display:block;flex:none;border-radius:50%;overflow:hidden;position:relative;background:#2c251c;box-shadow:0 0 0 1px #21180d,0 0 0 2px #d3b16f,0 0 0 3px #392a1b,1px 3px 6px 2px #060b1190}
+.portrait img{width:var(--zoom);position:absolute;left:50%;top:42%;transform:translate(var(--cx),var(--cy));filter:saturate(var(--sat)) brightness(var(--light)) sepia(.12)}
+#tip{position:absolute;display:block;pointer-events:none;padding:10px 16px;font-weight:400;font-size:14px}
+#tip b{display:block;color:#ffdfa2;font-weight:500;font-size:16px;margin-bottom:4px}
+#tip{max-width:min(360px,90%);line-height:1.55}
+#tip div{color:#d8d4c5;font-size:13px}
+/* 帝国绶带。旗面、冠饰和尾端都在参与避让的容器内。 */
+.leader{--size:clamp(39px,2.65vw,50px);--silk:#295184;--fold:#0b1b35;position:absolute;transform:translate(-50%,-50%);filter:drop-shadow(1px 3px 2px #3d240e90);display:grid;justify-items:center;width:max-content;line-height:1;pointer-events:none}
+.leader.allies{--silk:#20604b;--fold:#092921}
+.leader:hover,.leader.chosen{filter:brightness(1.12) drop-shadow(1px 3px 3px #251705a0)}
+.leader .medals{position:relative;isolation:isolate;display:flex;justify-content:center;min-width:calc(var(--size)*3.22);padding-top:calc(var(--size)*.37)}
+.leader .medals:has(button+button){min-width:calc(var(--size)*4)}
+.leader .flag,.leader .crest,.leader .laurel{position:absolute;height:auto;z-index:-1}
+.leader .flag{pointer-events:auto;cursor:pointer;width:calc(var(--size)*.85);top:32%;right:4%;transform:rotate(36deg)}
+.leader .flag:first-child{left:3%;right:auto;transform:rotate(-36deg) scaleX(-1)}
+.leader .crest{aspect-ratio:88/39;top:-2%;width:calc(var(--size)*.9);z-index:2}
+.leader .laurel{aspect-ratio:1;width:calc(var(--size)*1.48);bottom:-21%}
+.leader .medals:has(button+button) .laurel{display:none}
+.leader button{display:grid;place-items:center;cursor:pointer;pointer-events:auto;border-radius:50%;position:relative}
+.leader button+button{margin-left:calc(var(--size)*-.06)}
+.leader .portrait{box-shadow:0 0 0 1px #271b10,0 0 0 2px #f0d58d,0 0 0 3px #6b461f,0 0 0 4px #dfba72,0 0 0 5px #412e13}
+.leader button:is(:hover,:focus-visible,[aria-pressed=true]){z-index:1}
+.leader button:is(:hover,:focus-visible,[aria-pressed=true]) .portrait{outline:2px solid #ffe296;outline-offset:4px;filter:brightness(1.1)}
+.ribbon{display:flex;position:relative;margin:0 15px 6px;min-width:calc(var(--size)*2.15);justify-content:center;white-space:nowrap;font-size:clamp(14px,.93vw,18px);letter-spacing:.04em;color:#fff2ce;text-shadow:0 1px 2px #09131a;pointer-events:auto;cursor:pointer}
+.ribbon:before,.ribbon:after{content:"";position:absolute;top:12%;width:25px;height:116%;background:linear-gradient(90deg,var(--silk),var(--fold) 65%);box-shadow:inset 0 1px #cfab69,inset 0 -2px #b48b51;clip-path:polygon(0 0,100% 0,100% 90%,0 100%,20% 50%);z-index:-1}
+.ribbon:before{left:-15px}
+.ribbon:after{right:-15px;transform:scaleX(-1)}
+.ribbon strong{display:block;text-align:center;min-width:100%;padding:5px 10px;font-weight:500;border:1px solid #e8c985;outline:1px solid #503517;box-shadow:inset 0 0 0 1px #201706b0,inset 0 0 0 2px #d9b67870,0 2px 2px #0007;background:repeating-linear-gradient(90deg,#fff1c008 0 1px,transparent 1px 3px),linear-gradient(90deg,var(--fold),var(--silk) 25%,var(--silk) 75%,var(--fold))}
+.ribbon span:hover{color:#ffda7c}
+#leaders.compact .leader{--size:32px}
+#leaders.compact .ribbon{font-size:13px;margin-inline:11px}
+#leaders.compact strong{padding:4px 7px}
+.leader.mini :is(.ribbon,.flag,.laurel,.crest){display:none}
+#leaders .leader.mini{--size:28px}
+#leaders .mini .medals{padding:0;min-width:0}
+@media(max-width:1450px),(max-height:820px){
+ :root{--mast:72px;--control:36px}
+ .tools button{padding-inline:9px}
+}
+@container(max-width:850px){
+ .compass{width:65px;right:10px}
+ .scale{position:absolute;left:calc(100cqw - 32px);transform:translateX(-100%);bottom:100%}
+ footer,nav{--pad:13px;--control:35px}
+ .tools button{padding-inline:6px}
+ .legend{padding:0 6px 0 9px;gap:10px;font-size:14px}
+ .legend span{gap:4px}
+ .credit{letter-spacing:0;bottom:-21px}
+}
+@container(max-width:560px){
+ .legend{display:none}
+ .tools button{min-width:31px;padding-inline:4px}
+ .tools .icon{width:17px}
+ .credit{font-size:10px}
+}
+@media(max-width:1050px){
+ :root{--panel:28vw}
+ .army{padding-inline:10px;font-size:16px;gap:8px}
+ .army small{letter-spacing:.06em}
+ .army .flag{width:31px}
+ .date{letter-spacing:.08em;gap:7px}
+ h1{font-size:23px}
+}
+
+.credit a{color:inherit;pointer-events:auto;text-decoration:none}.credit a:is(:focus-visible,:hover){text-decoration:underline;text-underline-offset:2px}

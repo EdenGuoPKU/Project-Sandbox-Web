@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="浏览 1805 年 12 月 2 日约 09:00 的奥斯特里茨战场。缩放地图，点选法军与俄奥联军的队列，查阅编制和将领肖像。">
+<meta name="theme-color" content="#14212a">
+<link rel="preload" as="image" href="battles/austerlitz-1805/full/winter.webp">
+<title>奥斯特里茨战役 · 1805 — Project Sandbox</title>
+<link rel="stylesheet" href="src/ui.css">
+<link rel="stylesheet" href="src/panels.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <linearGradient id="silk">
+   <stop stop-color="#130d06" stop-opacity=".45"/><stop offset=".16" stop-color="white" stop-opacity=".18"/>
+   <stop offset=".39" stop-color="#230e03" stop-opacity=".24"/><stop offset=".55" stop-color="#200e02" stop-opacity=".36"/>
+   <stop offset=".8" stop-color="#ffecbe" stop-opacity=".12"/><stop offset="1" stop-color="#210d02" stop-opacity=".29"/>
+  </linearGradient>
+  <path id="cloth" d="M4 8C24 -2 31 18 62 6V47C35 59 23 37 4 49Z"/>
+  <clipPath id="fly"><use href="#cloth"/></clipPath>
+  <g id="fringe" fill="url(#silk)" stroke="#deb76a" stroke-width="1.2">
+   <use href="#cloth"/><path d="M3 5V56M1 5L3 0 5 5Z" stroke-width="2" fill="#d9a649"/>
+  </g>
+  <g id="eagle" transform="translate(33 29)" fill="#282019">
+   <path id="wing" d="M0 10L-4 13 -3 8 -9 11 -6 6 -13 8 -8 2 -15 4 -11 0 -16 -2 -12 -3 -15 -8 -11 -7 -13 -13 -8 -9 -5 -3 -2 -2 -4 -8 -8 -9 -5 -11 -2 -10 0 -5Z"/>
+   <use href="#wing" transform="scale(-1 1)"/><path d="M-4 -2H4V4L0 7 -4 4Z" fill="#a63524" stroke="#e1ad47"/>
+   <path d="M-4 -13L-5 -17 -2 -15 0 -19 2 -15 5 -17 4 -13Z"/>
+  </g>
+  <symbol id="F" viewBox="0 0 66 58">
+   <g clip-path="url(#fly)">
+    <path fill="#143777" d="M0 0H66V56H0Z"/><path fill="#cc3929" d="M33 0H66V31H33ZM0 27H33V56H0Z"/>
+    <path d="M3 27L32 9 62 27 33 50Z" fill="#fff6d8" stroke="#cda049"/>
+    <path stroke="#be8b33" stroke-width="2.2" stroke-dasharray="2 1" fill="none" d="M23 24Q20 34 33 39Q44 36 43 24"/>
+    <text x="33" y="34" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="15" fill="#926320">N</text>
+   </g><use href="#fringe"/>
+  </symbol>
+  <symbol id="R" viewBox="0 0 66 58">
+   <g clip-path="url(#fly)"><use href="#cloth" fill="#145239"/>
+    <path d="M18 2H48L42 21 65 14V41L42 36 49 55H18L23 36 2 41V14L23 21Z" fill="#fff3d1"/>
+    <circle cx="33" cy="29" r="14" stroke="#a6792d" fill="#e6b552"/><use href="#eagle"/>
+   </g><use href="#fringe"/>
+  </symbol>
+  <symbol id="A" viewBox="0 0 66 58">
+   <use href="#cloth" fill="#f2bc49"/><use href="#cloth" stroke="#231913" stroke-width="5" clip-path="url(#fly)" stroke-dasharray="3 5" fill="#fff5d6"/>
+   <use href="#eagle"/><use href="#fringe"/>
+  </symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m8 5 7 7-7 7"/></symbol>
+  <symbol id="fold" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m8-14 7 7-7 7"/></symbol>
+  <symbol id="stack" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M7 8h10v8H7z"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+  <symbol id="inf" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 5l20 14M2 19 22 5"/></symbol>
+  <symbol id="cav" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 19 22 5"/></symbol>
+  <symbol id="art" viewBox="0 0 24 24"><path d="M2 5h20v14H2z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="mixed" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 5l10 9L22 5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="FL" viewBox="0 0 66 58">
+   <g clip-path="url(#fly)">
+    <path fill="#143777" d="M0 0H66V56H0Z"/><path fill="#cc3929" d="M33 0H66V31H33ZM0 27H33V56H0Z"/>
+    <path d="M3 27L32 9 62 27 33 50Z" fill="#fff6d8" stroke="#cda049"/>
+    <path stroke="#be8b33" stroke-width="2.2" stroke-dasharray="2 1" fill="none" d="M23 24Q20 34 33 39Q44 36 43 24"/>
+    <text transform="translate(66,0) scale(-1,1)" x="33" y="34" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="15" fill="#926320">N</text>
+   </g><use href="#fringe"/>
+  </symbol>
+<linearGradient id="bronze" x1="0%" y1="0%" x2="55%" y2="100%"><stop stop-color="#fff3b2"/><stop offset=".19" stop-color="#cda05b"/><stop offset=".42" stop-color="#fbe2a0"/><stop offset=".53" stop-color="#bc8441"/><stop offset=".85" stop-color="#f8d693"/><stop offset="1" stop-color="#8d5726"/></linearGradient>
+<symbol id="crown" viewBox="0 0 88 39"><g fill="url(#bronze)" stroke="#573712" stroke-width=".94" stroke-linejoin="round">
+<g id="quill"><path d="M49 21Q55 21 62 16L85 7 Q85 12 69 19L84 15Q82 21 67 23L80 22Q78 27 64 26L73 29Q70 32 59 29L64 34Q53 34 48 27Z"/><path d="M46 19Q52 16 50 12Q52 7 60 13L55 13Q53 17 57 21Z"/><circle cx="54" cy="11.8" r=".75" fill="#462919"/><path d="M52 24L71 17M54 26L68 22M53 27L64 27" stroke="#ffe7ae"/></g>
+<use href="#quill" transform="translate(88 0) scale(-1 1)"/>
+<path d="M37 12L35 4L41 8L44 1L47 8L53 4L51 12ZM39 15H49L51 21L44 32L37 22Z"/>
+<path d="M34 20Q44 15 54 20L52.5 29Q50 33 44 36Q36 32 35.5 29Z"/><path fill="#952f24" d="M37 22Q44 18.5 51 22L50 29Q48 32 44 33Q38 30 38 29Z"/><path d="M44 22L46 26L44 30L42 26Z" stroke="none" fill="#ffedb4"/>
+</g></symbol>
+<symbol id="noteleaf" viewBox="0 0 94 16"><path d="M1 8H35M59 8H93M42 8Q26 -3 26 6Q38 4 42 8Q31 17 27 11Q36 12 42 8M52 8Q68 -3 68 6Q57 4 52 8Q63 17 67 11Q58 12 52 8" fill="currentColor" stroke="currentColor" stroke-width=".9"/><path d="M47 2L52 8L47 14L42 8Z" fill="currentColor"/></symbol>
+<symbol id="corner" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="1.15">
+<path d="M3 39V3H39M9 32V9H32M4 28Q14 29 18 18Q25 8 32 13Q28 17 18 18Q8 25 13 32Q17 28 18 18ZM21 3Q21 10 9 9Q10 21 3 21"/>
+<path d="M4 4Q15 5 18 18Q5 15 4 4" fill="currentColor"/></g><circle cx="23" cy="23" r="1.8" fill="currentColor"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M20 12H4M12 4L4 12L12 20" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 22C10 19 4 13 4 9A8 8 0 1 1 20 9C20 13 14 19 12 22Z" fill="none" stroke="currentColor" stroke-width="1.45"/><circle cx="12" cy="9" r="2.6" fill="currentColor"/></symbol>
+<symbol id="rank" viewBox="0 0 32 32"><path d="M16 2L19 12 30 16 19 19 16 30 13 19 2 16 13 12ZM6 6L13 10 10 13ZM26 26L19 22 22 19ZM6 26L10 19 13 22ZM26 6L22 13 19 10Z" fill="currentColor" /></symbol>
+<path id="sprout" d="M0 0Q-9 2 -15 -6Q-6 -7 0 0 M0 0Q-7 0 -10 10Q-2 9 0 0"/>
+<symbol id="wreath" viewBox="0 0 160 160"><g id="bough" fill="url(#bronze)" stroke="#513519" stroke-width=".6">
+<path d="M80 151Q-18 130 34 29Q-12 125 80 149Z"/>
+<g transform="translate(73.71 148.66) rotate(5.6)"><use href="#sprout"/></g>
+<g transform="translate(63.8 146.68) rotate(14.56)"><use href="#sprout"/></g>
+<g transform="translate(54.31 143.0) rotate(23.52)"><use href="#sprout"/></g>
+<g transform="translate(45.47 137.72) rotate(32.48)"><use href="#sprout"/></g>
+<g transform="translate(37.52 130.95) rotate(41.44)"><use href="#sprout"/></g>
+<g transform="translate(30.65 122.89) rotate(50.4)"><use href="#sprout"/></g>
+<g transform="translate(25.04 113.73) rotate(59.36)"><use href="#sprout"/></g>
+<g transform="translate(20.84 103.71) rotate(68.32)"><use href="#sprout"/></g>
+<g transform="translate(18.14 93.09) rotate(77.28)"><use href="#sprout"/></g>
+<g transform="translate(17.03 82.12) rotate(86.24)"><use href="#sprout"/></g>
+<g transform="translate(17.53 71.11) rotate(95.2)"><use href="#sprout"/></g>
+<g transform="translate(19.62 60.32) rotate(104.16)"><use href="#sprout"/></g>
+<g transform="translate(23.25 50.04) rotate(113.12)"><use href="#sprout"/></g>
+<g transform="translate(28.33 40.52) rotate(122.08)"><use href="#sprout"/></g></g><use href="#bough" transform="translate(160 0) scale(-1 1)"/>
+<path d="M69 144L86 148 97 155 84 154 78 149 67 154 62 153Z" fill="url(#bronze)" stroke="#4d301a" stroke-width="1"/></symbol>
+<linearGradient id="rim" x2=".82" y2="1"><stop stop-color="#513416"/><stop offset=".12" stop-color="#f2c975"/><stop offset=".28" stop-color="#fff2bb"/><stop offset=".46" stop-color="#865826"/><stop offset=".6" stop-color="#523418"/><stop offset=".78" stop-color="#f2c67c"/><stop offset="1" stop-color="#6b4c21"/></linearGradient>
+<radialGradient id="dials"><stop stop-color="#425462"/><stop offset="1" stop-color="#101c29"/></radialGradient>
+ </defs>
+</svg>
+<header inert>
+ <button class="army french" aria-expanded="false" aria-controls="fr" aria-label="法军编制">
+  <svg class="flag"><use href="#F"/></svg><span>法军<small>GRANDE ARMÉE</small></span><svg class="icon"><use href="#fold"/></svg>
+ </button>
+ <div class="mast">
+  <div>
+   <h1>奥斯特里茨战役</h1><div class="date"><span>AUSTERLITZ</span> <i></i> <time id="moment"></time></div>
+   <button id="showUI" aria-label="显示界面" aria-keyshortcuts="H Escape"></button>
+  </div>
+ </div>
+ <button class="army allies" aria-expanded="false" aria-controls="allied" aria-label="俄奥联军编制">
+  <svg class="icon"><use href="#fold"/></svg><span>俄奥联军<small>COALITION</small></span>
+  <span class="flags"><svg class="flag"><use href="#R"/></svg><svg class="flag"><use href="#A"/></svg></span>
+ </button>
+</header>
+<main inert>
+ <aside hidden class="french" id="fr" aria-label="法军编制"></aside>
+ <div id="field">
+  <canvas id="scene" aria-label="奥斯特里茨全战场，20 × 18 公里。拖动平移，滚轮缩放，单击队列查看详情，双击定位。"></canvas>
+  <div class="shade"></div><div id="leaders"></div>
+  <svg class="compass" viewBox="-62 -62 124 124" aria-label="指北针" role="img">
+   <g stroke="#dfbb76" stroke-width=".9" fill="none" stroke-linejoin="round">
+    <circle r="56" fill="url(#rim)" stroke="#432c13" stroke-width="2"/>
+    <circle r="54" stroke="#ffe7ad"/><circle r="50" fill="#5a421d" stroke="#48381e"/>
+    <circle r="48" fill="url(#dials)" stroke="#fae0a0" stroke-width="1.4"/>
+    <circle r="46" stroke="#856132" stroke-width=".7"/>
+    <g id="quarter">
+     <g id="sector" stroke="#e8c984" stroke-width=".75">
+      <path d="M0-45v5" stroke-width="1.45"/>
+      <g id="ticks"><path d="M0-45v1.9" transform="rotate(5)"/><path d="M0-45v1.9" transform="rotate(10)"/></g>
+      <path d="M0-45v3.6" transform="rotate(15)"/><use href="#ticks" transform="rotate(15)"/>
+      <path d="M0-45v3.6" transform="rotate(30)"/><use href="#ticks" transform="rotate(30)"/>
+     </g>
+     <use href="#sector" transform="rotate(45)"/>
+     <g transform="rotate(45)">
+      <path d="M0-55L2-52 0-50 -2-52Z" stroke="#744d1b" fill="#574024"/>
+      <path d="M0-32L-5-5 0 0Z" fill="#ccab6b"/><path d="M0-32L5-5 0 0Z" fill="#826345"/>
+     </g>
+    </g>
+    <use href="#quarter" transform="rotate(90)"/><use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+    <circle r="39" stroke="#d4b770" stroke-width=".5"/><circle r="29" stroke="#cca973" stroke-width=".65"/>
+    <g id="needle"><path d="M0-31L-6-6 0 0Z" fill="#d8ad5e"/><path d="M0-31L6-6 0 0Z" fill="#fdf0c4"/></g>
+    <use href="#needle" transform="rotate(90)"/><use href="#needle" transform="rotate(180)"/><use href="#needle" transform="rotate(270)"/>
+    <path d="M0-29L-5-5 0 0 5-5Z" fill="#e45333" stroke="#ffd494"/>
+    <circle r="6.3" fill="url(#bronze)" stroke="#3d301f"/><circle r="3" fill="#f7e4bb" stroke="#80532a"/>
+   </g>
+   <g text-anchor="middle" dominant-baseline="central" font-family="Georgia,serif" font-weight="bold" font-size="10" fill="#dfbb76">
+    <text y="-35" font-size="12" fill="#fff1ba">N</text><text x="35">E</text><text y="35">S</text><text x="-35">W</text>
+   </g>
+  </svg>
+  <footer>
+   <div class="scale"><div id="ruler"><span>0</span><span hidden></span><span>1 km</span></div><div id="bar"><i></i><i></i><i></i></div></div>
+   <div class="tools">
+    <button id="layers" aria-controls="options" aria-expanded="false"><svg class="icon"><use href="#stack"/></svg>图层<svg class="icon"><use href="#chevron"/></svg></button>
+    <div class="legend"><span>法军</span><span>俄军</span><span>奥军</span></div>
+   </div>
+   <div class="credit"><a href="credits.html" target="_blank" rel="noopener" title="查看地图、肖像与史料来源">历史池岸推定　·　高程 © ČÚZK · DMR 4G · CC BY 4.0 ↗</a></div>
+   <div class="tools" id="options" hidden><button aria-pressed="true">地名</button><button aria-pressed="true">等高线</button><button aria-pressed="true">部队与将领</button></div>
+  </footer>
+  <nav class="tools" aria-label="视野">
+   <button title="缩小 (−)" aria-label="缩小"><svg class="icon"><use href="#minus"/></svg></button>
+   <button title="放大 (+)" aria-label="放大"><svg class="icon"><use href="#plus"/></svg></button>
+   <button title="复位视野 (0)" aria-label="复位视野"><svg class="icon"><use href="#target"/></svg></button>
+   <button id="overview" title="全战场总览" aria-label="全战场总览"><svg class="icon"><use href="#fit"/></svg></button>
+   <button id="hideUI" title="隐藏界面 (H) · 点击标题或按 Esc 恢复" aria-label="隐藏界面" aria-keyshortcuts="H">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3L21 21M9.5 5.3Q17.2 3.6 22 12Q20.6 14.5 18.6 16.2M15.5 18.5Q7.2 21 2 12Q3.7 9 6.3 7M9.8 9.8A3.1 3.1 0 0 0 14.2 14.2"/></svg>
+   </button>
+  </nav>
+  <div id="tip" hidden role="tooltip"></div>
+ </div>
+ <aside hidden class="allies" id="allied" aria-label="俄奥联军编制"></aside>
+</main>
+<div id="loading" role="status">
+ <span>正在绘制奥斯特里茨全战场…</span>
+ <button type="button" hidden>重新加载</button>
+</div>
+<script>
+  // 独立于地图脚本，便于在离线文件缺失时给出提示。
+  function showLoadError(error) {
+    const panel = document.getElementById('loading');
+    if (panel.hidden || panel.dataset.failed) return;
+    if (error.target && error.target !== window && error.target.tagName !== 'SCRIPT') return;
+    panel.dataset.failed = 'true';
+    panel.querySelector('span').textContent = '地图载入失败，请检查战役资料和地图文件是否完整。';
+    const retry = panel.querySelector('button');
+    retry.hidden = false;
+    retry.onclick = () => location.reload();
+    console.error(error);
+  }
+  window.addEventListener('error', showLoadError, true);
+</script>
+<script src="src/drawing.js"></script>
+<script src="src/camera.js"></script>
+<script src="src/labels.js"></script>
+<script src="battles/austerlitz-1805/full/map.js"></script>
+<script src="battles/austerlitz-1805/full/contours.js"></script>
+<script src="battles/austerlitz-1805/full/locations.js"></script>
+<script src="assets/cartography/architecture.js"></script>
+<script src="battles/austerlitz-1805/full/water.js"></script>
+<script src="battles/austerlitz-1805/full/roads.js"></script>
+<script src="battles/austerlitz-1805/sokolnitz-castle.js"></script>
+<script src="assets/cartography/estates.js"></script>
+<script src="battles/austerlitz-1805/full/slavkov.js"></script>
+<script src="battles/austerlitz-1805/full/settlements.js"></script>
+<script src="assets/cartography/winter-trees.js"></script>
+<script src="battles/austerlitz-1805/full/landscape.js"></script>
+<script src="battles/austerlitz-1805/full/atlas.js"></script>
+<script src="src/cartography/routes.js"></script>
+<script src="src/cartography/towns.js"></script>
+<script src="src/cartography/rural.js"></script>
+<script src="src/cartography/fields.js"></script>
+<script src="src/cartography/land.js"></script>
+<script src="src/cartography/names.js"></script>
+<script src="src/cartography/landscape.js"></script>
+<script src="battles/austerlitz-1805/oob/model.js"></script>
+<script src="battles/austerlitz-1805/oob/french.js"></script>
+<script src="battles/austerlitz-1805/oob/allied.js"></script>
+<script src="battles/austerlitz-1805/oob/review.js"></script>
+<script src="assets/portraits/portraits.js"></script>
+<script src="battles/austerlitz-1805/positions/morning.js"></script>
+<script src="src/battle.js"></script>
+<script src="src/roster.js"></script>
+<script src="src/insignia.js"></script>
+<script src="src/units.js"></script>
+<script src="src/map.js"></script>
+<script src="src/ui.js"></script>
+<script>
+  // 先显示提示，再开始一次性的地物布局。首帧成功后才开放操作。
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    try {
+      if (document.getElementById('loading').dataset.failed) return;
+      const map = { ...austerlitzAtlas, home: austerlitzAtlas.battleHome };
+      const terrain = await loadFullMap(map, 'battles/austerlitz-1805/full/winter.webp');
+      startBattle(map, terrain, linkBattle(OOB, Portraits, AusterlitzMorning), map.opening);
+      requestAnimationFrame(() => {
+        if ($('loading').dataset.failed || !$('scene').dataset.view) return;
+        window.removeEventListener('error', showLoadError, true);
+        $('loading').hidden = true;
+        document.querySelector('header').inert = document.querySelector('main').inert = false;
+      });
+    } catch (error) {
+      showLoadError(error);
+    }
+  }));
+</script>
+</body>
+</html>
