@@ -12,6 +12,10 @@ OOB.add('fr', ({ source, person, unit, record }) => {
   source("f10", "The Napoleon Series · General Frederic-Louis-Henri Walther", "https://www.napoleon-series.org/research/commanders/c_walther.html", "奥斯特里茨段列六个团和三位旅长。与 f1 的 Wathier 项逐团核对。");
   source("f11", "Histoire du Monde · Bataille d’Austerlitz", "https://www.histoiredumonde.net/Bataille-d-Austerlitz.html", "法文汇编，供人名、旅长与代指挥异说核对。与法文维基条目文字相近，不作为两个独立来源。");
   source("f12", "Fondation Napoléon · La Garde royale italienne", "https://www.napoleon.org/magazine/revues-de-presse/la-garde-royale-italienne-le-regiment-dinfanterie-1805-1814-1/", "意大利王家近卫步兵的战役背景。");
+  source("f13", "Samek、Tupý、Sáček · 索科尔尼茨猎苑考证", "https://www.austerlitz.org/download/bazantnice.pdf#page=2", "第 2 页注 5–9 引 Garnier 编《Relations et rapports officiels de la bataille d’Austerlitz》苏尔特第 20–21 页、贝尔蒂埃第 52 页。苏尔特记勒格朗师两旅。");
+  source("f14", "Jakub Samek · 奥斯特里茨法军各团", "https://www.austerlitz.org/cz/bitva-u-slavkova-napoleonovy-pluky-2-12-1805/", "第四军两师及第 3、26、18、75 团和两个散兵营条目。旺达姆旅属与 f1 有异。");
+  source("f15", "Jakub Samek · 奥斯特里茨法军将领", "https://www.austerlitz.org/cz/bitva-u-slavkova-napoleonovi-marsalove-generalove-stabni-dustojnici-2-12-1805/", "注 38、41、42 及第四军名单。区分旺达姆的 Claude-François Férey 与勒格朗旧表所列 Féry。");
+  source("f16", "Charles Mullié · Jean-Baptiste Michel Féry", "https://fr.wikipedia.org/wiki/Jean-Baptiste_Michel_F%C3%A9ry", "据 Mullié 1852 年传记转录，1805 年秋后指挥预备旅。与 Claude-François Férey 不同人。");
 
   person("napoleon", "拿破仑一世", "Napoléon Ier", "法兰西皇帝、法军最高统帅", "F", "f1 开篇；f4", {"priority":0});
   person("berthier", "贝尔蒂埃", "Louis-Alexandre Berthier", "元帅、参谋长", "F", "f4", {"priority":1});
@@ -75,12 +79,12 @@ OOB.add('fr', ({ source, person, unit, record }) => {
   person("lochet", "洛谢", "Lochet", "旅级将军、旅长", "F", "f1 第三军弗里昂师", {"priority":3});
   person("heudelet", "厄德莱", "Heudelet", "旅级将军、旅长", "F", "f1 第三军弗里昂师", {"priority":3});
   person("vare", "瓦雷", "Louis Varé", "旅级将军、旅长", "F", "f3 Advanced Guard；f1 第2页 Ware", {"priority":3});
-  person("schiner", "施内尔", "Schiner", "旅级将军、旅长", "F", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"priority":3});
-  person("ferey", "费雷", "Ferey", "旅级将军、旅长", "F", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"priority":3});
-  person("candras", "坎德拉", "Savettier de Candras", "旅级将军、旅长", "F", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"priority":3});
-  person("merle", "梅尔勒", "Merle", "旅级将军、旅长", "F", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"priority":3});
-  person("fery", "费里", "Féry", "旅级将军、旅长", "F", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"priority":3});
-  person("levasseur", "勒瓦瑟", "Levasseur", "旅级将军、旅长", "F", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"priority":3});
+  person("schiner", "施内尔", "Joseph-François-Ignace-Maximillien Schiner", "旅级将军、旅长", "F", "f15 第四军", {"priority":3});
+  person("ferey", "费雷", "Claude-François Férey", "旅级将军、旺达姆师旅长", "F", "f15 注38；f1 第2页", {"priority":3,"aliases":["Ferey","Ferrey"]});
+  person("candras", "坎德拉", "Jacques-Lazare de Savattier de Candras", "旅级将军、旅长", "F", "f15 第四军", {"priority":3});
+  person("merle", "梅尔勒", "Pierre-Hugues-Victoire Merle", "旅级将军、勒格朗师旅长", "F", "f15 注41；f13 第2页", {"priority":3});
+  person("fery", "费里", "Jean-Baptiste Michel Féry", "旅级将军", "F", "f16；f13 注6", {"priority":3,"aliases":["Féry"],"note":"旧序列表将其列为勒格朗师旅长。苏尔特战报记该师会战日仅两旅，费里当日职务存疑。"});
+  person("levasseur", "勒瓦瑟", "Victor Levasseur", "旅级将军、勒格朗师旅长", "F", "f15 注42；f13 第2页", {"priority":3});
   person("sebastiani", "塞巴斯蒂亚尼", "Horace François Sébastiani", "旅级将军、旅长", "F", "f10 Walther’s brigade commanders；f11 第二龙骑兵师；f1 第4页异说", {"priority":3});
   person("roget", "罗热", "Mansuy Dominique Roget", "旅级将军、旅长", "F", "f10 Walther’s brigade commanders；f11 第二龙骑兵师；f1 第4页异说", {"priority":3});
   person("boussart", "布萨尔", "André Joseph Boussart", "旅级将军、旅长", "F", "f10 Walther’s brigade commanders；f11 第二龙骑兵师；f1 第4页异说", {"priority":3});
@@ -110,13 +114,13 @@ OOB.add('fr', ({ source, person, unit, record }) => {
   unit("f_iv_hilaire_thiebault", "f101", "蒂埃博旅", "Brigade Thiébault", "旅", "步兵", "F", "thiebault", "f3 圣伊莱尔师", {"status":"投入","short":"蒂埃博旅","note":"战斗当日编组第14、36线列步兵团。旅在普拉岑高地有独立行动记录。","role":"旅长","independent":true,"men":3400,"strengthRef":"f3 第14、第36团各约 1,700 人合计，非某时刻实际投入数。"});
   unit("f_iv_hilaire_ware", "f101", "瓦雷旅", "Brigade Louis Varé", "旅", "步兵", "F", "vare", "f3 Advanced Guard；f1 第2页 Ware", {"status":"投入","short":"瓦雷旅","note":"战斗当日编组第43、55线列步兵团。","role":"旅长","men":3500,"strengthRef":"f3 第二旅概数"});
   unit("f102", "f01", "旺达姆师", "Division Vandamme", "师", "步兵", "F", "vandamme", "f1 第四军", {"status":"投入","number":"2","short":"旺达姆师","men":7641,"strengthRef":"f2约数，末列为模型数非炮数"});
-  unit("f_iv_vandamme_schiner", "f102", "施内尔旅", "Brigade Schiner", "旅", "步兵", "F", "schiner", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"status":"在场","short":"施内尔旅","note":"第24轻步兵团、第4线列步兵团。","role":"旅长"});
-  unit("f_iv_vandamme_fery", "f102", "费雷旅", "Brigade Ferey", "旅", "步兵", "F", "ferey", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"status":"在场","short":"费里旅","note":"第28、46线列步兵团。","role":"旅长"});
-  unit("f_iv_vandamme_candras", "f102", "坎德拉旅", "Brigade Savettier de Candras", "旅", "步兵", "F", "candras", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"status":"在场","short":"坎德拉旅","note":"第57线列步兵团。","role":"旅长"});
+  unit("f_iv_vandamme_schiner", "f102", "施内尔旅", "Brigade Schiner", "旅", "步兵", "F", "schiner", "f14 第四军；f15 注37", {"status":"在场","short":"施内尔旅","note":"第24轻步兵团。第4线列步兵团在纳夫齐格的序列表中列于此旅，萨梅克列于坎德拉旅。","role":"旅长"});
+  unit("f_iv_vandamme_fery", "f102", "费雷旅", "Brigade Férey", "旅", "步兵", "F", "ferey", "f14 第四军；f15 注38", {"status":"在场","short":"费雷旅","note":"萨梅克列第46、57线列步兵团。纳夫齐格的序列表将第28、46团列于此旅，第57团列坎德拉旅。","role":"旅长"});
+  unit("f_iv_vandamme_candras", "f102", "坎德拉旅", "Brigade Savettier de Candras", "旅", "步兵", "F", "candras", "f14 第四军；f15 第四军", {"status":"在场","short":"坎德拉旅","note":"萨梅克列第4、28线列步兵团。纳夫齐格的序列表列第57团，团属有异文。","role":"旅长"});
   unit("f103", "f01", "勒格朗师", "Division Legrand", "师", "步兵", "F", "legrand", "f1 第四军", {"status":"部分投入","number":"3","short":"勒格朗师","men":7125,"strengthRef":"f1 第2页六项步兵相加，含勒瓦瑟旅。f2 分为 4,035 和 3,090。","note":"第四军南翼在索科尔尼茨、特尔尼茨方向承担迟滞作战。"});
-  unit("f_iv_legrand_merle", "f103", "梅尔勒旅", "Brigade Merle", "旅", "步兵", "F", "merle", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"status":"在场","short":"梅尔勒旅","note":"第26轻步兵团、科西嘉猎兵。","role":"旅长"});
-  unit("f_iv_legrand_ferey", "f103", "费里旅", "Brigade Féry", "旅", "步兵", "F", "fery", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"status":"在场","short":"费雷旅","note":"波河散兵、第3线列步兵团。","role":"旅长"});
-  unit("f_iv_legrand_levasseur", "f103", "勒瓦瑟旅", "Brigade Levasseur", "旅", "步兵", "F", "levasseur", "f1 第2页；f11 第四军（费雷与费里拼写有出入）", {"status":"部分投入","short":"勒瓦瑟旅","men":3090,"strengthRef":"f1 第2页两团合计；f2 第3页","note":"第18、75线列团。编在勒格朗师，另有单列的作战分组。","role":"旅长"});
+  unit("f_iv_legrand_merle", "f103", "梅尔勒旅", "Brigade Merle", "旅", "步兵", "F", "merle", "f13 第2页注5–6；f14 第四军", {"status":"在场","short":"梅尔勒旅","note":"第3线列步兵团、第26轻步兵团、波河散兵营。第3团守特尔尼茨，波河散兵守索科尔尼茨，第26团随后增援。","role":"旅长"});
+  unit("f_iv_legrand_ferey", "f103", "费里旅（旧表异文）", "Brigade Féry, alternative listing", "史料异文", "步兵", "F", null, "f1 第2页；f13 注6", {"status":"异文","archived":true,"short":"费里旅（旧表）","note":"旧表将第3团与波河散兵列作费里旅。现按战日两旅制归梅尔勒旅。此标识仅供旧资料追溯。"});
+  unit("f_iv_legrand_levasseur", "f103", "勒瓦瑟旅", "Brigade Levasseur", "旅", "步兵", "F", "levasseur", "f13 第2页注5–8；f14 第四军", {"status":"部分投入","short":"勒瓦瑟旅","men":3090,"strengthRef":"f1 第2页两团合计；f2 第3页，未含科西嘉散兵","note":"第18、75线列团及科西嘉散兵营。散兵营在科贝尔尼茨，旅主力随后支援普拉岑。","role":"旅长"});
   unit("f_iv_margaron", "f01", "马尔加龙轻骑兵旅", "Cavalerie légère Margaron", "旅", "骑兵", "F", "margaron", "f1 第四军", {"status":"在场","short":"马尔加龙轻骑兵","men":905,"strengthRef":"f1 第2页三团相加；f2 第3页","independent":true,"sourceNote":"Nafziger 将这支轻骑兵旅列入第四军，Planète Napoléon 列在达武麾下。"});
   unit("iv_art", "f01", "第四军预备炮兵", "Réserve d’artillerie du IVe corps", "直属炮兵", "炮兵", "F", null, "f3 Fontenay 段", {"note":"支援蒂埃博旅的军属炮兵。","guns":6,"status":"投入","short":"第四军预备炮兵"});
 
@@ -178,4 +182,5 @@ OOB.add('fr', ({ source, person, unit, record }) => {
   record("f111", "投入", "近卫骑兵交战时", "拉普率近卫骑兵反击。", "f9 Rapp 段", {"person":"rapp"});
   record("beaumont_dragoons", "代指挥", "会战日，待核", "有布瓦耶代指挥一说，暂保留博蒙师名。", "f11 第三龙骑兵师", {"person":"boye"});
   record("f_iv_hilaire_ware", "配属", "上午", "瓦雷旅协同旺达姆师作战。", "f3 The Principle of the Objective", {"parent":"f102"});
+  record("f103", "史料异文", "会战日", "部分旧表另列费里旅。依苏尔特战报所记的两旅编组，将第3团与波河散兵归梅尔勒。费里当日任职未明。", "f13 注6；f16", {"person":"fery"});
 });

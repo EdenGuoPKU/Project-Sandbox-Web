@@ -3,6 +3,8 @@
 // 两军共用树与档案，节点深度由实际隶属决定。
 function createRoster(battle) {
   const { units, path, children, placed, unplaced, person, portraits, strength, events, time } = battle;
+  const portraitBase = battle.portraitBase ?? 'assets/portraits/';
+  const order = battle.replay?.detachment;
   const country = { F: '法军', R: '俄军', A: '奥军', RA: '俄奥联军', I: '意大利' };
   const kinds = { 步兵: 'inf', 骑兵: 'cav', 混合: 'mixed', 炮兵: 'art' };
   const icon = id => `<svg class="icon" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -14,7 +16,7 @@ function createRoster(battle) {
     if (!p) return '';
     const [z, x, y] = p.crop, [s, b] = p.tone;
     return `<span class="portrait" style="--zoom:${z}%;--cx:-${x}%;--cy:-${y}%;--sat:${s};--light:${b}">
-      <img draggable="false" alt="" src="assets/portraits/${p.file}"></span>`;
+      <img draggable="false" alt="" src="${portraitBase}${p.file}"></span>`;
   }
   const flourish = `<div class="end">${ornament('noteleaf', 'flour')}</div>`;
   const corners = ['nw', 'ne', 'sw', 'se'].map(c => ornament('corner', 'corn ' + c)).join('');
@@ -29,7 +31,7 @@ function createRoster(battle) {
     if (!p) return '';
     const [z, x, y] = p.crop, [sat, light] = p.tone;
     return `<div class="mural" style="--imgw:${Math.max(100, z * .55)}%;--x:${x}%;--y:${y}%;--sat:${sat};--light:${light}">
-      <img draggable="false" alt="" src="assets/portraits/${p.file}"></div>`;
+      <img draggable="false" alt="" src="${portraitBase}${p.file}"></div>`;
   }
   function panel(root) {
     const chief = person(root.person);
@@ -53,7 +55,8 @@ function createRoster(battle) {
         ? `<div class="branch">${lower.map(v => row(v, depth + 1)).join('')}</div>` : '';
       return `<div class="level d${Math.min(depth,3)}${top && open ? ' unfolded' : ''}${active ? ' active' : ancestors.includes(u.id) ? ' ancestor' : ''}">
         ${lower.length ? `<button class="fold" data-fold="${u.id}" aria-label="展开或收起${u.name}" aria-expanded="${open}">${icon('chevron')}</button>` : '<span class="fold empty"></span>'}<button class="unit openUnit" data-unit="${u.id}" aria-pressed="${active}" title="${u.name} · ${u.kind}">
-          ${symbol}<span class="designation unitCopy"><b>${u.name}</b>${chief && top ? `<small>${chief.name}</small>` : ''}</span>
+          ${symbol}<span class="designation unitCopy"><b>${u.name}</b>${chief && top ? `<small>${chief.name}</small>` : ''}
+          ${battle.replay ? `<small hidden data-moving="${u.id}"></small>` : ''}</span>
           ${number ? `<em>${number}</em>` : ''}
         </button></div>${branch}`;
     }
@@ -69,7 +72,109 @@ function createRoster(battle) {
     return `<button class="brigade officer" data-person="${id}">${portrait(id)}
       <b>${p.name}</b><span>${text || p.rank}</span>${icon('chevron')}</button>`;
   }
+  // 动态说明与九时史料并列，旅级条目只报告所属地图编组的运动。
+  function liveReport(u) {
+    if (!battle.replay) return '';
+    if (battle.replay.story) return '<section hidden class="motionReport historicalReport" data-moving="'+u.id+'"></section>';
+    return `<section hidden class="motionReport" data-moving="${u.id}">
+      <h3><b></b><i></i><span class="clock"></span></h3>
+      <button data-locate="${u.id}">${ornament('pin')}<b></b><span></span>${icon('target')}</button>
+      <p></p>
+      ${order?.parent === u.id ? `<small class="attached" hidden></small>
+        <button data-detached="${order.unit}"><b></b><span></span>${icon('chevron')}</button>` : ''}
+    </section>`;
+  }
+  // 单位身份保持不变。名单只写当前归属，档案可逐队定位，不借九时部署补空缺。
+  function syncStory() {
+    const { replay, field } = battle;
+    for (const el of document.querySelectorAll('aside [data-moving]')) {
+      const id = el.dataset.moving, row = el.tagName === 'SMALL';
+      if (!replay.active) {
+        el.hidden = true;
+        continue;
+      }
+      const missing = field.unlocated[id];
+      const group = row && !field.byUnit.has(id) && !field.parts.has(id) ? [] : replay.locate(id);
+      el.hidden = row && !group.length;
+      if (el.hidden) continue;
+      const key = group.map(q=>[q.id,q.title,q.action,q.live.area,q.live.facing,q.live.formation].join('|')).join('/');
+      if (el.dataset.frame !== (missing || key)) {
+        el.dataset.frame = missing || key;
+        if (row) el.textContent = group.length>1 ? group.length+' 支队列' : group[0].live.area;
+        else {
+          const body = group.length ? group.map(q=>
+            '<button data-queue="'+q.id+'" title="定位到'+q.title+'">'+ornament('pin')+
+            '<b>'+q.title+'</b>'+icon('target')+'</button><small class="attached">'+q.live.area+
+            ' · 朝'+q.live.facing+' · '+q.live.formation+'</small><p>'+q.action+'</p>').join('') :
+            '<p>'+(missing || '本片段未单独标示该部位置。')+'</p>';
+          el.innerHTML = '<h3>所部动向<i></i><span class="clock"></span></h3>'+body;
+        }
+      }
+      if (!row) {
+        const clock = el.querySelector('.clock');
+        if (clock.textContent !== replay.time) clock.textContent = replay.time;
+      }
+    }
+  }
+  function syncMovement() {
+    if (!battle.replay) return;
+    if (battle.replay.story) return syncStory();
+    const branch = order && battle.field.byUnit.get(order.unit);
+    const stage = branch?.stage ?? (order?.join != null && battle.replay.seconds >= order.join ? '已归队' : '随师行动');
+    for (const el of document.querySelectorAll('aside [data-moving]')) {
+      const id = el.dataset.moving;
+      const row = el.tagName === 'SMALL';
+      const mark = row && id !== order?.unit ? battle.field.byUnit.get(id) : battle.formation(id);
+      const live = mark?.live, missing = battle.field.unlocated[id];
+      const hidden = !battle.replay.active || (!live && !missing);
+      if (el.hidden !== hidden) el.hidden = hidden;
+      if (hidden) continue;
+      if (missing) {
+        if (el.dataset.frame === 'unlocated') continue;
+        el.dataset.frame = 'unlocated';
+        if (row) el.textContent = '未单绘 · 无定位';
+        else {
+          el.querySelector('h3 b').textContent = '示意回放';
+          el.querySelector('[data-locate]').hidden = true;
+          el.querySelector('p').textContent = missing;
+        }
+        continue;
+      }
+      const { state, formation, area, facing } = live;
+      const key = [mark.id, state, formation, area, facing, stage, battle.replay.time].join('|');
+      if (el.dataset.frame === key) continue;
+      el.dataset.frame = key;
+      if (row) {
+        const action = id === order?.unit ? (branch ? '支队 · ' + stage : stage) :
+          mark.members ? (id === mark.unit.id ? '已分遣' : '随主力') : '示意';
+        el.textContent = action + ' · ' + state + ' · ' + formation;
+        continue;
+      }
+      const name = mark.parentId ? '支队' : mark.members ? '主力' : '';
+      const caption = id === order?.unit ? '示意 · ' + stage :
+        mark.unit.id === id ? '示意回放' : '所属编组示意';
+      const locate = el.querySelector('[data-locate]');
+      locate.hidden = false;
+      el.querySelector('h3 b').textContent = caption;
+      locate.title = '定位到' + mark.badge + name + '当前所在位置';
+      locate.querySelector('b').textContent = mark.badge + (name ? ' · ' + name : '');
+      el.querySelector('.clock').textContent = battle.replay.time;
+      locate.querySelector('span').textContent = area;
+      el.querySelector('p').textContent = state + ' · ' + formation + ' · 正面朝' + facing;
+      const link = el.querySelector('[data-detached]');
+      if (link) {
+        const brigade = units.get(order.unit);
+        const attached = el.querySelector('.attached');
+        attached.hidden = !order.attached.length;
+        attached.textContent = (branch ? '随主力 · ' : '随师行动 · ') + order.attached.map(id => units.get(id).name).join('、');
+        link.querySelector('b').textContent = brigade.name;
+        link.querySelector('span').textContent = branch ? '支队 · ' + stage : stage;
+        link.title = '查看' + brigade.name + '的当前编组和位置 · ' + person(brigade.person).name;
+      }
+    }
+  }
   function report(u, title = '战场态势') {
+    if (battle.replay?.activeStory) return '';
     const mark = placed.get(u.id);
     if (mark) {
       const presence = mark.presence === '在场' ? '' : ' · ' + mark.presence;
@@ -79,8 +184,10 @@ function createRoster(battle) {
     }
     const entry = unplaced.get(u.id);
     if (entry) return `<h3>未单列队列</h3><p>${entry.note}</p>`;
-    const parent = battle.formation(u.id);
-    return parent ? `<h3>所属编组</h3>${unitLink(parent.unit, parent.unit.name + ' · ' + parent.status)}` : '';
+    // 九时说明固定从初始部署读取，不能把当前独立队列误作自己的上级。
+    const parent = path(u.id).slice(0, -1).reverse().map(v => placed.get(v.id)).find(Boolean);
+    if (!parent || order?.unlocated?.[u.id]) return '';
+    return `<h3>九时所属编组</h3>${unitLink(parent.unit, parent.unit.name + ' · ' + parent.status)}`;
   }
   function history(u) {
     const notes = events.filter(e => e.unit === u.id && !['兵力', '职务'].includes(e.type));
@@ -106,8 +213,8 @@ function createRoster(battle) {
     return `${chief ? `<button class="identity unitIdentity" data-person="${chief.id}" title="查看${chief.name}资料">${identity}</button>`
       : `<div class="identity unitIdentity">${identity}</div>`}
       <div class="facts">${icon(kinds[u.kind])}<b>${u.kind === '混合' ? '混编' : u.kind}</b>
-        ${number ? `<span>全日约 <em>${number}</em> 人</span>` : ''}</div>
-      ${report(u)}
+        ${number ? `<span>${order?.parent === u.id ? '全师' : ''}全日约 <em>${number}</em> 人</span>` : ''}</div>
+      ${liveReport(u)}${report(u)}
       ${staff.length ? '<h3>统帅部</h3>' + staff.map(e => personLink(e.person)).join('') : ''}
       ${lower.length ? `<h3>下属编制<i></i><span class="count">${lower.length}</span></h3>` + lower.map(v => unitLink(v)).join('') : ''}
       ${notes}
@@ -116,7 +223,7 @@ function createRoster(battle) {
       ${linked.length ? '<h3>关联部队</h3>' + linked.map(v => unitLink(v)).join('') : ''}`;
   }
   function personDetail(p) {
-    const area = battle.officers.get(p.id);
+    const area = battle.replay?.activeStory ? null : battle.officers.get(p.id);
     const posts = battle.commands(p.id);
     const records = events.filter(e => e.person === p.id);
     const link = area?.ids.filter(id => id !== p.id).map(id => personLink(id, '同处此地')).join('');
@@ -135,6 +242,7 @@ function createRoster(battle) {
         <span class="identity-copy"><small>${p.rank}　·　${country[p.nation]}</small>
           <strong>${p.name}</strong><em>${p.original}</em></span></div>
       ${portraits[p.id]?.conjectural ? '<p>肖像为艺术推定</p>' : ''}
+      ${posts.map(liveReport).join('')}
       ${p.note ? `<p>${p.note}</p>` : ''}
       <h3>指挥与职务</h3>${roles}
       ${superiors ? `<h3>直属上级</h3>${superiors}` : ''}
@@ -150,12 +258,16 @@ function createRoster(battle) {
       <button aria-label="返回作战序列" data-close>${icon('close')}</button></div>
       <div class="record">${officer ? personDetail(officer) : unitDetail(node)}${flourish}</div>`;
   }
-  function summary({ unit, status, presence, badge }) {
-    const chief = person(unit.person), number = strength(unit);
+  function summary({ unit, status, presence, badge, live, parentId, members, title }) {
+    const chief = person(unit.person), number = (parentId || members) ? '' : strength(unit);
     const label = [country[unit.nation], units.get(unit.parent)?.name, unit.name];
-    const info = [badge, chief?.name, status, presence === '在场' ? '' : presence];
+    if (live && battle.replay?.activeStory)
+      return '<b>'+title+'　'+unit.name+'</b>'+live.area+' · 朝'+live.facing+' · '+live.formation;
+    const info = live && battle.replay?.active
+      ? [badge, parentId ? '支队' : members ? '主力' : '', chief?.name, '示意', live.state, live.formation]
+      : [badge, chief?.name, battle.replay?.active ? '九时' + status : status, presence === '在场' ? '' : presence];
     return `<b>${[...new Set(label)].join(' · ')}</b>${info.filter(Boolean).join(' · ')}
       ${number ? `<div>全日参考约 ${number} 人</div>` : ''}`;
   }
-  return { panel, tree, dossier, summary, portrait, banner };
+  return { panel, tree, dossier, summary, portrait, banner, syncMovement };
 }

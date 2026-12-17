@@ -2,11 +2,11 @@
 
 // 位置用地图单位，投影、DOM、鼠标命中用画布内的 CSS 像素。
 // 只有画布分辨率、阴影和细节缓存用实际设备像素（已应用像素预算）。
-function createMapView(canvas, map, paint, { maxZoom, fitMultiple, pixelBudget, round = Math.round }) {
+function createMapView(canvas, map, paint, { maxZoom, fitMultiple, pixelBudget, round = Math.round, bottomInset }) {
   const { width, height, home: start, metersPerUnit } = map;
   const full = { x: width / 2, y: height / 2, width, height };
   let W = 0,
-    H = 0,
+    H = 0, inset = 0,
     dpr,
     minScale,
     maxScale,
@@ -37,11 +37,13 @@ function createMapView(canvas, map, paint, { maxZoom, fitMultiple, pixelBudget, 
     const hw = W / (2 * scale),
       hh = H / (2 * scale);
     x = hw >= width / 2 ? width / 2 : clamp(cx, hw, width - hw);
-    y = hh >= height / 2 ? height / 2 : clamp(cy, hh, height - hh);
+    // 窄画幅中时间轴上移。总览在可用高度内居中，放大时只消耗剩余留白。
+    y = hh >= height / 2 ? height / 2 + Math.min(inset, H - height * scale) / (2 * scale) :
+      clamp(cy, hh, height - hh);
     refresh();
   }
   function fit(target) {
-    const k = Math.min(W / target.width, H / target.height);
+    const k = Math.min(W / target.width, (target === full ? H - inset : H) / target.height);
     // 默认视野尽量显示指定范围，必要时裁边以填满画布。总览始终等比容纳。
     return target.cover ? Math.max(k, W / width, H / height) : k;
   }
@@ -60,6 +62,7 @@ function createMapView(canvas, map, paint, { maxZoom, fitMultiple, pixelBudget, 
       h = round(H * dpr);
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
+    inset = bottomInset ? clamp(bottomInset(H), 0, H * 0.25) : 0;
     minScale = fit(full);
     maxScale = Math.max(maxZoom, minScale * fitMultiple);
     if (preset) focus(preset, mode);

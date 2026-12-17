@@ -38,7 +38,8 @@ function createInsignia(ctx, font) {
   function draw(g, hovered, scale, dpr) {
     const { u, dx, dy, d, cos, sin, noName, half } = g;
     const x = dx / scale, y = dy / scale, ivory = u.side === 'A';
-    const lead = [x, y, -cos * d / (2 * scale), -sin * d / (2 * scale)];
+    const rear = g.pieces ? 2 * g.backEdge : u.shape ? g.bodyDepth * u.shape.rear : d;
+    const lead = [x, y, -cos * rear / (2 * scale), -sin * rear / (2 * scale)];
     line(ctx, lead, '#fff0c5', 2.6);
     line(ctx, lead, ivory ? '#634726' : u.side === 'F' ? '#172e4c' : '#173b2a', 1.3);
     ctx.translate(x, y);
@@ -71,6 +72,16 @@ function createInsignia(ctx, font) {
     ctx.fillStyle = ivory ? '#38230e' : '#fff8df';
     ctx.font = badgeFont;
     ctx.fillText(u.badge, 6.5, 0.8);
+    if (g.tab) {
+      ctx.save();
+      ctx.translate(w, 0);
+      const end = g.tab;
+      poly(ctx, [0,-9,end,-9,end-5,0,end,9,0,9], '#fff1c5', '#64401a', 1.3);
+      ctx.fillStyle = '#192f4c';
+      ctx.font = '13px ' + font;
+      ctx.fillText(u.flag || '支队', (end-6)/2, 0.5);
+      ctx.restore();
+    }
     if (!noName) {
       line(ctx, [-w+7,9,w-7,9], ivory ? '#8d6638' : '#f6d18a9e', 0.7);
       ctx.fillStyle = ivory ? '#392617' : '#ffe5a4';

@@ -20,7 +20,8 @@ const OOB = (() => {
       }
     });
   }
-  const children = id => [...units.values()].filter(u => u.parent === id);
+  // 旧表异文保留标识供旧资料追溯，不列入会战日的下属编组。
+  const children = id => [...units.values()].filter(u => u.parent === id && !u.archived);
   function path(id) {
     const branch = [], seen = new Set();
     while (id) {

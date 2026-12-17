@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="浏览 1805 年 12 月 2 日约 09:00 的奥斯特里茨战场。缩放地图，点选法军与俄奥联军的队列，查阅编制和将领肖像。">
+<meta name="description" content="回放 1805 年奥斯特里茨战役中普拉岑高地的争夺，跟随时间轴查阅战况、七篇战地群像和双方编制，也可浏览九时全战场部署。">
 <meta name="theme-color" content="#14212a">
 <link rel="preload" as="image" href="battles/austerlitz-1805/full/winter.webp">
 <title>奥斯特里茨战役 · 1805 — Project Sandbox</title>
-<link rel="stylesheet" href="src/ui.css">
-<link rel="stylesheet" href="src/panels.css">
+<link rel="stylesheet" href="src/ui.css?v=9734271">
+<link rel="stylesheet" href="src/panels.css?v=9734271">
+<link rel="stylesheet" href="src/player.css?v=9734271">
+<link rel="stylesheet" href="src/engraved.css?v=9734271">
+<link rel="stylesheet" href="src/chronicle.css?v=9734271">
+<link rel="stylesheet" href="src/literature.css?v=9734271">
+<link rel="stylesheet" href="src/share.css?v=9734271">
 </head>
-<body>
+<body data-skin="A">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
   <linearGradient id="silk">
@@ -108,7 +113,7 @@
  </button>
  <div class="mast">
   <div>
-   <h1>奥斯特里茨战役</h1><div class="date"><span>AUSTERLITZ</span> <i></i> <time id="moment"></time></div>
+   <h1>奥斯特里茨战役</h1><div class="date"><span id="theatre">AUSTERLITZ</span> <i></i> <time id="moment"></time><button id="switchMode" aria-controls="player">历史回放</button></div>
    <button id="showUI" aria-label="显示界面" aria-keyshortcuts="H Escape"></button>
   </div>
  </div>
@@ -170,6 +175,35 @@
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3L21 21M9.5 5.3Q17.2 3.6 22 12Q20.6 14.5 18.6 16.2M15.5 18.5Q7.2 21 2 12Q3.7 9 6.3 7M9.8 9.8A3.1 3.1 0 0 0 14.2 14.2"/></svg>
    </button>
   </nav>
+  <section hidden id="player" aria-label="战役回放" data-map-control>
+   <div class="transport">
+    <button id="restart" title="从头重播（R）" aria-label="从头重播">
+     <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.3 7M3 4v7h7"/></svg>
+    </button>
+    <button id="backward" title="回退 1 分钟（←）" aria-label="回退 1 分钟">
+     <svg viewBox="0 0 24 24"><path d="M11 6 4 12 11 18M20 6 13 12 20 18"/></svg>
+    </button>
+    <button id="toggle" title="播放（空格）" aria-label="播放">
+     <svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg>
+    </button>
+    <button id="forward" title="前进 1 分钟（→）" aria-label="前进 1 分钟">
+     <svg viewBox="0 0 24 24"><path d="M4 6 11 12 4 18M13 6 20 12 13 18"/></svg>
+    </button>
+   </div>
+   <div class="track">
+    <div class="ticks" aria-hidden="true"></div>
+    <div class="groove"></div><i class="cursor"></i>
+    <input type="range" id="seek" aria-label="战役时间" min="0" max="1440" step="1" value="0">
+    <span id="previewTime" hidden></span>
+   </div>
+   <div id="pace">
+    <button id="rate" aria-haspopup="true" aria-expanded="false" aria-controls="rates" title="播放速度">1×</button>
+    <div id="rates" hidden role="group" aria-label="播放速度" data-map-control>
+     <button data-rate="0.5">0.5×</button><button data-rate="1">1×</button>
+     <button data-rate="2">2×</button><button data-rate="4">4×</button>
+    </div>
+   </div>
+  </section>
   <div id="tip" hidden role="tooltip"></div>
  </div>
  <aside hidden class="allies" id="allied" aria-label="俄奥联军编制"></aside>
@@ -193,41 +227,55 @@
   }
   window.addEventListener('error', showLoadError, true);
 </script>
-<script src="src/drawing.js"></script>
-<script src="src/camera.js"></script>
-<script src="src/labels.js"></script>
-<script src="battles/austerlitz-1805/full/map.js"></script>
-<script src="battles/austerlitz-1805/full/contours.js"></script>
-<script src="battles/austerlitz-1805/full/locations.js"></script>
-<script src="assets/cartography/architecture.js"></script>
-<script src="battles/austerlitz-1805/full/water.js"></script>
-<script src="battles/austerlitz-1805/full/roads.js"></script>
-<script src="battles/austerlitz-1805/sokolnitz-castle.js"></script>
-<script src="assets/cartography/estates.js"></script>
-<script src="battles/austerlitz-1805/full/slavkov.js"></script>
-<script src="battles/austerlitz-1805/full/settlements.js"></script>
-<script src="assets/cartography/winter-trees.js"></script>
-<script src="battles/austerlitz-1805/full/landscape.js"></script>
-<script src="battles/austerlitz-1805/full/atlas.js"></script>
-<script src="src/cartography/routes.js"></script>
-<script src="src/cartography/towns.js"></script>
-<script src="src/cartography/rural.js"></script>
-<script src="src/cartography/fields.js"></script>
-<script src="src/cartography/land.js"></script>
-<script src="src/cartography/names.js"></script>
-<script src="src/cartography/landscape.js"></script>
-<script src="battles/austerlitz-1805/oob/model.js"></script>
-<script src="battles/austerlitz-1805/oob/french.js"></script>
-<script src="battles/austerlitz-1805/oob/allied.js"></script>
-<script src="battles/austerlitz-1805/oob/review.js"></script>
-<script src="assets/portraits/portraits.js"></script>
-<script src="battles/austerlitz-1805/positions/morning.js"></script>
-<script src="src/battle.js"></script>
-<script src="src/roster.js"></script>
-<script src="src/insignia.js"></script>
-<script src="src/units.js"></script>
-<script src="src/map.js"></script>
-<script src="src/ui.js"></script>
+<script src="src/drawing.js?v=9734271"></script>
+<script src="src/camera.js?v=9734271"></script>
+<script src="src/labels.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/map.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/contours.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/locations.js?v=9734271"></script>
+<script src="assets/cartography/architecture.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/water.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/roads.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/sokolnitz-castle.js?v=9734271"></script>
+<script src="assets/cartography/estates.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/slavkov.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/settlements.js?v=9734271"></script>
+<script src="assets/cartography/winter-trees.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/landscape.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/full/atlas.js?v=9734271"></script>
+<script src="src/cartography/routes.js?v=9734271"></script>
+<script src="src/cartography/towns.js?v=9734271"></script>
+<script src="src/cartography/rural.js?v=9734271"></script>
+<script src="src/cartography/fields.js?v=9734271"></script>
+<script src="src/cartography/land.js?v=9734271"></script>
+<script src="src/cartography/names.js?v=9734271"></script>
+<script src="src/cartography/landscape.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/oob/model.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/oob/french.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/oob/allied.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/oob/review.js?v=9734271"></script>
+<script src="assets/portraits/portraits.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/positions/morning.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/demo/pratzen.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/pratzen/actions.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/pratzen/events.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/pratzen/playback.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/pratzen/campaign.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/stories/readings.js?v=9734271"></script>
+<script src="battles/austerlitz-1805/pratzen/literature.js?v=9734271"></script>
+<script src="assets/literary-plates.js?v=9734271"></script>
+<script src="src/literature.js?v=9734271"></script>
+<script src="src/replay.js?v=9734271"></script>
+<script src="src/motion.js?v=9734271"></script>
+<script src="src/detachment.js?v=9734271"></script>
+<script src="src/player.js?v=9734271"></script>
+<script src="src/chronicle.js?v=9734271"></script>
+<script src="src/battle.js?v=9734271"></script>
+<script src="src/roster.js?v=9734271"></script>
+<script src="src/insignia.js?v=9734271"></script>
+<script src="src/units.js?v=9734271"></script>
+<script src="src/map.js?v=9734271"></script>
+<script src="src/ui.js?v=9734271"></script>
 <script>
   // 先显示提示，再开始一次性的地物布局。首帧成功后才开放操作。
   requestAnimationFrame(() => requestAnimationFrame(async () => {
@@ -235,7 +283,15 @@
       if (document.getElementById('loading').dataset.failed) return;
       const map = { ...austerlitzAtlas, home: austerlitzAtlas.battleHome };
       const terrain = await loadFullMap(map, 'battles/austerlitz-1805/full/winter.webp');
-      startBattle(map, terrain, linkBattle(OOB, Portraits, AusterlitzMorning), map.opening);
+      const battle = linkBattle(OOB, Portraits, AusterlitzMorning);
+      // #demo 留作 M2-D 分遣与归队的技术对照。
+      if (location.hash === '#demo') battle.replay = createReplay(battle, formationDemo);
+      else {
+        const source = createPratzenPlayback(OOB, Portraits, PratzenCampaign);
+        battle.replay = createReplay(battle, {...PratzenCampaign, duration:source.duration, source,
+          story:PratzenNarrative, literature:PratzenLiterature});
+      }
+      startBattle(map, fixedBackground(terrain), battle, map.opening);
       requestAnimationFrame(() => {
         if ($('loading').dataset.failed || !$('scene').dataset.view) return;
         window.removeEventListener('error', showLoadError, true);

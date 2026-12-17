@@ -101,18 +101,32 @@ function createMapNames(map, routeLayer, townLayer) {
       }
     }
     function placeLabels() {
+      // 历史片段中优先给正在叙述的地点留字位，其余地名沿用原顺序。
+      const focal = new Set(options.focalPlaces);
+      if (focal.size) visible.sort((a,b)=>Number(focal.has(b[2]))-Number(focal.has(a[2])));
       for (const [x, y, cn, en, kind] of visible) {
+        // 总览下演示区域让给运动番号，避免村名在相邻队列间反复出现和消失。
+        if (k < 0.8 && options.labelOffsets?.[cn]) continue;
         const title = map.title(cn, built, detail);
         c.font = font;
         let width = c.measureText(title).width + 10;
-        if (second) {
+        const important = k >= .6 && focal.has(cn);
+        const bilingual = second && !(important && k < 2.8);
+        if (bilingual) {
           c.font = latin;
           width = Math.max(width, c.measureText(en).width + 10);
         }
-        const height = second ? size * 2 + 9 : size + 8,
+        const height = bilingual ? size * 2 + 9 : size + 8,
           a = width / 2 + 7,
           b = height / 2 + 7;
-        const choices = map.placements(cn, kind, built, built && byName.get(cn), second, a, b, k, options.battle);
+        const choices = map.placements(cn, kind, built, built && byName.get(cn), bilingual, a, b, k, options.battle);
+        if (important) {
+          for (const d of [16,32,48,64]) for (const sign of [1,-1]) {
+            choices.push([sign*(a+d),0],[sign*(a+d),b],[sign*(a+d),-b],
+              [0,sign*(b+d)],[a,sign*(b+d)],[-a,sign*(b+d)]);
+          }
+        }
+        if (k > 1.25 && options.labelOffsets?.[cn]) choices.unshift(options.labelOffsets[cn]);
         const candidates = choices.filter(([u, v]) => free(x + u, y + v, width, height));
         const onLand = ([u, v]) => {
           if (!water || kind === 'dam') return true;
@@ -138,6 +152,21 @@ function createMapNames(map, routeLayer, townLayer) {
         if (!pos) continue;
         const px = x + pos[0],
           py = y + pos[1];
+        if (important && Math.hypot(...pos)>a+10) {
+          const dx = clamp(x,px-width/2,px+width/2)-x;
+          const dy = clamp(y,py-height/2,py+height/2)-y;
+          const n=Math.hypot(dx,dy);
+          // 远离锚点时仅在空隙画引线，避免把地名线穿过队列本体。
+          if(n>16){
+            let start=8;
+            for(let j=8;j<n;j+=3) if(!clearAt(x+dx*j/n,y+dy*j/n,3,3)) start=j+3;
+            if(start<n-7) {
+              const lead=[x+dx*start/n,y+dy*start/n,x+dx,y+dy];
+              line(c,lead,'#fff0c9de',2.5);
+              line(c,lead,'#77542e',1);
+            }
+          }
+        }
         reserve(px, py, width, height);
         c.fillStyle = kind === 'hill' ? '#58321d' : kind === 'dam' ? '#254955' : '#302419';
         c.strokeStyle = '#fff0c9e8';
@@ -159,8 +188,8 @@ function createMapNames(map, routeLayer, townLayer) {
           c.strokeText(str, px, v);
           c.fillText(str, px, v);
         }
-        label(title, font, py - (second ? size * 0.45 : 0));
-        if (second) label(en, latin, py + size * 0.55);
+        label(title, font, py - (bilingual ? size * 0.45 : 0));
+        if (bilingual) label(en, latin, py + size * 0.55);
       }
     }
     function lineLabels() {

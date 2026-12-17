@@ -1,13 +1,14 @@
 'use strict';
 
-function startBattle(map, terrain, battle, opening) {
-  const { units, person, placed, leaders, moment, time } = battle;
+function startBattle(map, terrain, battle, opening, beforePaint) {
+  const { units, person, leaders, moment, time, replay } = battle;
   const roster = createRoster(battle);
   const canvas = $('scene'), tip = $('tip'), sides = battle.roots.map(root => root.id);
   const [year, month, day] = moment.date.split('-');
   $('moment').dateTime = moment.date + 'T' + moment.localTime;
   $('moment').textContent = `${year} 年 ${+month} 月 ${+day} 日　${time}`;
-  const state = { selectedId: null, hoveredId: null, layers: [true, true, true] };
+  const state = { selectedId: null, hoveredId: null, layers: [true, true, true], replay, beforePaint };
+  state.selectedIds = new Set();
   const { layers } = state;
   const expanded = Object.fromEntries(sides.map(side => [side, new Set()]));
   const pages = Object.fromEntries(sides.map(side => [side, { stack: [], scroll: 0, detail: false }]));
@@ -32,12 +33,46 @@ function startBattle(map, terrain, battle, opening) {
     $('leaders').append(button);
     return { ...group, button };
   });
-  const view = createMap(map, terrain, [...placed.values()], state, markers);
-  const { resize, refresh, hit, home, overview, zoom } = view;
+  // 先创建控件，地图才能把纪事和提示框计入每帧的标注避让。
+  let view;
+  function focusEvent(event) {
+    if (!event?.focus) return;
+    hideTip();
+    const [x, y, width, height] = event.focus;
+    view.focusScene({x, y, width, height});
+  }
+  replay?.connect(() => view?.refresh(), focusEvent);
+  const chronicle = replay?.story && createChronicle({
+    story:replay.story, reader:replay.reader, battle, roster, refresh:()=>view?.refresh(),
+    openPerson:id=>select(battle.assignment(id),person(id),true), openUnit:id=>selectUnit(id,true),
+    jump(event) {
+      replay.seek(event.at);
+      if (!layers[2]) toggleLayer(2);
+      focusEvent(event);
+    }
+  });
+  view = createMap(map, terrain, () => battle.field.byId.values(), state, markers);
+  const { resize, refresh, hit, overview, zoom } = view;
+  const home = () => replay?.active ? view.focusReplay(replay.home) : view.home();
+  let pointer = null, tipContent = '';
+  if (replay) {
+    state.beforePaint = camera => {
+      replay.frame(camera);
+      if (replay.active) chronicle?.render(replay.seconds);
+      resolveSelection(currentSide);
+    };
+    state.afterPaint = () => {
+      if (!replay.active) return;
+      roster.syncMovement();
+      // 即使指针静止，队列也可能移入或离开它所在的位置。
+      if (pointer && !drag) showTip(pointer);
+    };
+  }
 
   function renderTree(side) {
     const tree = $(side).querySelector('.tree'), prev = tree.scrollTop;
     tree.innerHTML = roster.tree(side, expanded[side], pages[side].selection);
+    roster.syncMovement();
     tree.scrollTop = prev;
     return tree;
   }
@@ -50,6 +85,7 @@ function startBattle(map, terrain, battle, opening) {
     if (page.detail) {
       detail.classList.toggle('gallery', !!page.selection.officer);
       detail.innerHTML = roster.dossier(page.selection, page.stack.at(-1));
+      roster.syncMovement();
       detail.querySelector('.record').scrollTop = offset;
       return;
     }
@@ -78,11 +114,24 @@ function startBattle(map, terrain, battle, opening) {
     hideTip();
     resize();
   }
+  function resolveSelection(side) {
+    const { node, officer } = pages[side]?.selection || {};
+    const disputed = officer && battle.events.some(e => e.person === officer.id &&
+      e.unit === node.id && e.type === '史料异文');
+    const formations = node && !disputed ? battle.formations(node.id) : [];
+    // 历史回放不借用九时人物位置，缺省时由下方的所部队列提供定位目标。
+    const person = officer && !replay?.activeStory ? battle.officers.get(officer.id) : null;
+    const targets = person || (officer && !(replay?.active && formations[0]?.live)) ? [] : formations;
+    state.selectedIds.clear();
+    for (const item of targets) state.selectedIds.add(item.id);
+    const first = person ?? targets[0];
+    state.selectedId = first?.id ?? null;
+    return first;
+  }
   function highlight(side) {
     currentSide = side;
-    const { node, officer } = pages[side]?.selection || {};
-    const target = officer ? battle.officers.get(officer.id) : node && battle.formation(node.id);
-    state.selectedId = target?.id || null;
+    const officer = pages[side]?.selection?.officer;
+    const target = resolveSelection(side);
     for (const face of $('leaders').querySelectorAll('button'))
       face.setAttribute('aria-pressed', face.dataset.chief === officer?.id);
     refresh();
@@ -100,6 +149,7 @@ function startBattle(map, terrain, battle, opening) {
       page.selection = page.stack[0] || page.selection;
       page.stack.length = 0;
       page.detail = false;
+      page.restore = null;
       for (const u of battle.path(page.selection.node.id).slice(0, -1)) expanded[side].add(u.id);
       drawSide(side);
       if (currentSide === side) highlight(side);
@@ -110,11 +160,19 @@ function startBattle(map, terrain, battle, opening) {
     for (const side of sides) {
       const page = pages[side];
       if (!page.selection) continue;
+      const restore=page.restore;
+      page.restore=null;
       page.selection = null;
       page.stack.length = 0;
       if (page.detail) {
         page.detail = false;
+        if (restore) {
+          expanded[side].clear();
+          for (const id of restore.opened) expanded[side].add(id);
+          page.scroll=restore.scroll;
+        }
         drawSide(side);
+        if (restore && !restore.visible) setPanel(side,false);
       } else renderTree(side);
     }
     highlight(null);
@@ -124,6 +182,10 @@ function startBattle(map, terrain, battle, opening) {
     hideTip();
     lastTap = null;
     const side = node.side, page = pages[side];
+    if (!page.detail) page.restore={
+      visible:!$(side).hidden, opened:new Set(expanded[side]),
+      scroll:$(side).hidden?page.scroll:$(side).querySelector('.tree').scrollTop
+    };
     setPanel(side, true);
     if (!page.detail) page.scroll = $(side).querySelector('.tree').scrollTop;
     if (fromDetail && page.detail) {
@@ -136,7 +198,9 @@ function startBattle(map, terrain, battle, opening) {
     const target = highlight(side);
     if (target) {
       if (!layers[2]) toggleLayer(2);
-      view.locate(target, focus);
+      const group=battle.formations(node.id);
+      if (focus && replay?.activeStory && group.length>1) view.fitGroup(group);
+      else view.locate(target, focus);
     }
   }
   function selectUnit(id, focus = false, fromDetail = false) {
@@ -152,8 +216,17 @@ function startBattle(map, terrain, battle, opening) {
     panel.onclick = e => {
       const btn = e.target.closest('button');
       if (!btn) return;
-      const { fold, unit, person } = btn.dataset;
-      if (btn.hasAttribute('data-collapse')) {
+      const { fold, unit, person, locate, detached, queue } = btn.dataset;
+      if (queue || locate) {
+        // 历史纪事给出当帧队列，示意回放按原编制反查。
+        const target = queue ? battle.field.byId.get(queue) : battle.formation(locate);
+        if (!target) return;
+        if (!layers[2]) toggleLayer(2);
+        highlight(side);
+        view.locate(target, true);
+      } else if (detached) {
+        selectUnit(detached, true, true);
+      } else if (btn.hasAttribute('data-collapse')) {
         opened.clear();
         pages[side].scroll = 0;
         renderTree(side).scrollTop = 0;
@@ -169,7 +242,8 @@ function startBattle(map, terrain, battle, opening) {
     };
     document.querySelector('[aria-controls="' + side + '"]').onclick = () => setPanel(side, panel.hidden);
   }
-  function hideTip() {
+  function hideTip(keepPointer = false) {
+    if (keepPointer !== true) pointer = null;
     tip.hidden = true;
     canvas.style.cursor = '';
     if (state.hoveredId) {
@@ -178,9 +252,10 @@ function startBattle(map, terrain, battle, opening) {
     }
   }
   function showTip(e) {
+    pointer = e;
     const g = hit(e.offsetX, e.offsetY);
-    if (!g || state.selectedId === g.u.id) {
-      hideTip();
+    if (!g || state.selectedIds.has(g.u.id)) {
+      hideTip(true);
       return;
     }
     const { u, x, y, w, d, cos, sin, dx } = g,
@@ -189,12 +264,17 @@ function startBattle(map, terrain, battle, opening) {
       state.hoveredId = u.id;
       refresh();
       canvas.style.cursor = 'pointer';
-      tip.innerHTML = roster.summary(u);
       tip.hidden = false;
     }
+    const content = roster.summary(u);
+    if (tipContent !== content) {
+      tip.innerHTML = content;
+      tipContent = content;
+    }
     const margin = (Math.abs(sin) * w + Math.abs(cos) * d) / 2 + 18;
-    const right = x + Math.max(margin, dx + 54);
-    const left = x - Math.max(margin, 54 - dx) - tip.offsetWidth;
+    const half = g.hidden ? 0 : g.badgeRadius;
+    const right = x + Math.max(margin, dx + half + 12);
+    const left = x - Math.max(margin, half + 12 - dx) - tip.offsetWidth;
     tip.style.left = clamp(right + tip.offsetWidth < W - 6 ? right : left, 6, W - tip.offsetWidth - 6) + 'px';
     const belowTitle = document.querySelector('header').offsetHeight + 6;
     tip.style.top = clamp(y - tip.offsetHeight / 2, belowTitle, H - tip.offsetHeight - 6) + 'px';
@@ -270,7 +350,7 @@ function startBattle(map, terrain, battle, opening) {
     if (e.button !== 0) return;
     hideTip();
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, unit: hit(e.offsetX, e.offsetY)?.u.id, moving: false };
+    drag = { x: e.clientX, y: e.clientY, unit: hit(e.offsetX, e.offsetY)?.u.unit.id, moving: false };
   };
   canvas.onpointermove = (e) => {
     if (!drag) return showTip(e);
@@ -289,14 +369,18 @@ function startBattle(map, terrain, battle, opening) {
       if (u) {
         selectUnit(u, repeat);
         lastTap = repeat ? null : { unit: u, at: performance.now(), x: e.clientX, y: e.clientY };
-      } else if (!uiHidden()) clearUnit();
+      } else if (!uiHidden()) {
+        chronicle?.close();
+        clearUnit();
+      }
     }
     drag = null;
   };
   canvas.onpointercancel = () => (drag = null);
-  canvas.onpointerleave = hideTip;
+  canvas.onpointerleave = () => hideTip();
   canvas.onwheel = (e) => {
     e.preventDefault();
+    if (drag) drag.moving=true;
     adjust(
       e.offsetX,
       e.offsetY,
@@ -322,11 +406,14 @@ function startBattle(map, terrain, battle, opening) {
   document.querySelectorAll('nav button').forEach((b, i) => (b.onclick = actions[i]));
   window.onkeydown = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key.toLowerCase() === 'h') {
+    if (e.key === ' ' && replay && !replay.active && !e.target.closest('button')) {
+      if (!e.repeat) $('switchMode').click();
+    } else if (e.key.toLowerCase() === 'h') {
       if (!e.repeat) setUIHidden(!uiHidden());
     } else if (['1', '2', '3'].includes(e.key)) preset(['map', 'armies', 'detail'][+e.key - 1]);
     else if (e.key === 'Escape') {
       if (uiHidden()) setUIHidden(false);
+      else if (chronicle?.opened) chronicle.close();
       else if (!$('options').hidden) $('layers').click();
       else if (pages[currentSide]?.detail && !$(currentSide).hidden) back(currentSide);
       else if (sides.some(side => pages[side].detail && !$(side).hidden))
@@ -351,7 +438,43 @@ function startBattle(map, terrain, battle, opening) {
     if (narrow.matches && sides.every(side => !$(side).hidden)) setPanel(currentSide || sides[0], true);
     resize();
   };
-  window.onhashchange = () => preset(location.hash.slice(1));
-  preset(location.hash.slice(1));
+  let playOnEntry = false;
+  const modeForHash=()=>location.hash.slice(1) || (replay?.story?'replay':'map');
+  const playbackMode=replay?.story?'replay':'demo';
+  function activate(mode) {
+    const active=mode===playbackMode;
+    replay.activate(active,playOnEntry);
+    chronicle?.activate(active);
+    for (const m of markers) m.button.hidden=!!replay.activeStory;
+    for (const side of sides) if (pages[side].detail) drawSide(side);
+    playOnEntry=false;
+  }
+  if (replay) {
+    $('switchMode').onclick = () => {
+      playOnEntry = !replay.active;
+      location.hash = replay.active ? 'static' : playbackMode;
+    };
+    activate(modeForHash());
+  }
+  window.onhashchange = () => {
+    const mode = modeForHash();
+    if (replay) {
+      if ((mode==='demo' && replay.story) || (mode==='replay' && !replay.story)) return location.reload();
+      activate(mode);
+      roster.syncMovement();
+      if (mode === 'static' || mode === playbackMode) {
+        lastTap = null;
+        hideTip();
+        if (!layers[2]) toggleLayer(2);
+        if (currentSide) highlight(currentSide);
+        resize();
+        home();
+        return;
+      }
+    }
+    preset(mode);
+  };
+  preset(modeForHash());
   document.fonts.ready.then(refresh);
+  return refresh;
 }

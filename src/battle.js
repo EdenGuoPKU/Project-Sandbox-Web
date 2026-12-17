@@ -1,5 +1,20 @@
 'use strict';
 
+// 地图按队列 ID 绘制和命中。编制反查只关心该时刻的关联，不依赖数组顺序或两类 ID 相同。
+function createField(queues, unlocated = {}) {
+  const byId = new Map(), byUnit = new Map(), parts = new Map();
+  for (const queue of queues) {
+    byId.set(queue.id, queue);
+    byUnit.set(queue.unit.id, queue);
+    for (const id of queue.members ?? []) byUnit.set(id, queue);
+    if (queue.parentId) {
+      if (!parts.has(queue.parentId)) parts.set(queue.parentId, []);
+      parts.get(queue.parentId).push(queue);
+    }
+  }
+  return { byId, byUnit, parts, unlocated };
+}
+
 // 一幅战场截面只关联一次。编制、职务和地图位置各有自己的来源。
 function linkBattle(oob, portraits, moment) {
   const { units, people, events, path, children } = oob;
@@ -31,12 +46,19 @@ function linkBattle(oob, portraits, moment) {
     return group;
   });
 
-  // 只沿主隶属向上查找已绘队列。关联查询、临时协同和将领所在区域不改变隶属。
+  // 先查当前时刻的对应关系，再沿主隶属查找。九时未单列的项目不借用上级位置。
   function formation(id) {
     for (const u of path(id).reverse()) {
-      if (unplaced.has(u.id)) return;
-      if (placed.has(u.id)) return placed.get(u.id);
+      const queue = battle.field.byUnit.get(u.id);
+      if (queue) return queue;
+      if (unplaced.has(u.id) || battle.field.unlocated[u.id]) return;
     }
+  }
+  function formations(id) {
+    if (battle.replay?.activeStory) return battle.replay.locate(id);
+    const main = formation(id);
+    const detached = battle.field.parts.get(id) ?? [];
+    return main ? [main, ...detached] : detached;
   }
   function commands(id) {
     return [...units.values()].filter(u => u.person === id);
@@ -51,6 +73,8 @@ function linkBattle(oob, portraits, moment) {
     if (u.men == null || u.level.includes('旅')) return '';
     return (Math.round(u.men / 100) * 100).toLocaleString('zh-CN');
   }
-  return { units, people, events, path, children, portraits, roots, moment, time,
-    placed, unplaced, leaders, officers, person, formation, commands, assignment, strength };
+  const battle = { units, people, events, path, children, portraits, roots, moment, time,
+    field: createField(placed.values()),
+    placed, unplaced, leaders, officers, person, formation, formations, commands, assignment, strength };
+  return battle;
 }

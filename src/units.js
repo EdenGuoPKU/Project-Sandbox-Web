@@ -5,28 +5,67 @@ const infantryDivisionSize = [500, 150];
 const cavalrySize = [500, 150];
 
 function createUnitLayer(ctx, units, state, labelFont, enamel) {
+  const currentUnits = typeof units === 'function' ? units : () => units;
   let dpr, s;
   const visible = [];
   function layout(u, view) {
     const [x, y] = view.project(u.x, u.y);
     const [front, depth] = u.kind === '步' && u.level === '师' ? infantryDivisionSize : cavalrySize;
-    const w = front * view.pxPerMeter,
-      d = depth * view.pxPerMeter;
+    const bodyWidth = front * view.pxPerMeter, bodyDepth = depth * view.pxPerMeter;
+    let d = bodyDepth * (u.shape?.depth ?? 1), tipY = 0;
+    let w = bodyWidth * (u.shape?.width ?? 1), backEdge = d / 2, frontEdge = d / 2;
+    // 分遣队与主力使用各自的实际分段。选框、标注、尖标与命中共用投影。
+    const pieces = u.pieces?.map(b => ({
+      ...b, x: b.x * view.scale, y: b.y * view.scale, w: b.w * view.scale, d: b.d * view.scale,
+      cos: Math.cos(b.a), sin: Math.sin(b.a),
+    }));
+    if (pieces) {
+      w = backEdge = frontEdge = 0;
+      for (const b of pieces) {
+        const c = Math.abs(b.cos), s = Math.abs(b.sin);
+        const r = (b.d * c + b.w * s) / 2;
+        w = Math.max(w, 2 * Math.abs(b.y) + b.w * c + b.d * s);
+        backEdge = Math.max(backEdge, r - b.x);
+        frontEdge = Math.max(frontEdge, r + b.x);
+      }
+      const [left, right] = pieces.filter(b => b.front);
+      const bias = clamp((left.x - right.x) / (8 * view.scale), -1, 1);
+      tipY = mix(left.y, right.y, (1 - bias) / 2);
+      d = 2 * Math.max(left.x + left.d / 2, right.x + right.d / 2);
+    }
+    // 两翼滞后时后列可能越出名义外框。按原画坐标投影七段的旋转外接范围，
+    // 供选框、标注和点选共用。中央尖标仍锚定两支先行分段。
+    if (u.shape) {
+      const f = forms[Number(u.kind === '骑')];
+      for (const front of [true, false]) {
+        for (const b of front ? f.front : f.back) {
+          const shift = u.shape.offset(b.mid, front);
+          const a = Math.abs(Math.cos(shift.angle)), bsin = Math.abs(Math.sin(shift.angle));
+          const half = front ? 8.5 : 4.75;
+          const x = (front ? 8 : -11.75) + shift.x;
+          const extent = half * a + b.h * bsin / 2;
+          backEdge = Math.max(backEdge, (extent - x) * bodyDepth / 33);
+          frontEdge = Math.max(frontEdge, (extent + x) * bodyDepth / 33);
+          w = Math.max(w, (Math.abs(b.mid + shift.y) + b.h * a / 2 + half * bsin) * bodyWidth / 48);
+        }
+      }
+    }
     const cos = Math.cos(u.a),
       sin = Math.sin(u.a);
-    const selected = state.selectedId === u.id;
+    const selected = state.selectedId === u.id || !!state.selectedIds?.has(u.id);
     // 从后沿留出番号和姓名牌在朝向轴上的投影。牌面始终正读。
     const nameWidth = Math.max(58, 14 * u.person.length + 12);
-    const half = badgeHalfWidths.get(u);
+    const half = badgeHalfWidth(u);
     const extent = selected
       ? Math.max(
           half * Math.abs(cos) + 11 * Math.abs(sin),
           (nameWidth / 2) * Math.abs(cos) + 31 * Math.max(0, sin),
         )
       : half * Math.abs(cos) + 11 * Math.abs(sin);
-    const q = d / 2 + (extent + 6 + Math.max(0, -sin) * (enamel ? 0 : 22) + (selected ? 4 : 0)) * s;
-    const tip = clamp(w / 96, 0.57, 1.22);
-    return { u, x, y, w, d, cos, sin, selected, nameWidth, half, tip, dx: -cos * q, dy: -sin * q };
+    const q = backEdge + (extent + 6 + Math.max(0, -sin) * (enamel ? 0 : 22) + (selected ? 4 : 0)) * s;
+    const tip = clamp(bodyWidth / 96, 0.57, 1.22) * (u.parentId ? .78 : 1);
+    return { u, x, y, w, d, bodyWidth, bodyDepth, backEdge, frontEdge, cos, sin, selected, nameWidth, half, tip,
+      pieces, tipY, tab: u.parentId ? Math.max(42, (u.flag?.length ?? 2)*13+16) : 0, dx: -cos * q, dy: -sin * q };
   }
   function grad(c, y1, y2, ...stops) {
     const g = c.createLinearGradient(0, y1, 0, y2);
@@ -46,14 +85,18 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
   const nameFont = labelFont || '"Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif';
   // 按实际字体量取未缩放的牌面半宽。珐琅牌另给盾徽和两侧铆钉留位。
   const badgeHalfWidths = new Map();
-  ctx.save();
-  ctx.font = enamel?.badgeFont || '700 15px ' + unitFont;
-  for (const u of units) {
+  function badgeHalfWidth(u) {
+    const key = u.badge || '';
+    if (badgeHalfWidths.has(key)) return badgeHalfWidths.get(key);
+    ctx.save();
+    ctx.font = enamel?.badgeFont || '700 15px ' + unitFont;
     const textWidth = u.badge ? ctx.measureText(u.badge).width : 0;
+    ctx.restore();
     const width = enamel ? Math.max(68, textWidth + 30) : Math.max(56, textWidth + 12);
-    badgeHalfWidths.set(u, Math.ceil(width / 2));
+    const half = Math.ceil(width / 2);
+    badgeHalfWidths.set(key, half);
+    return half;
   }
-  ctx.restore();
   function label(text, x, y, size, color, font = unitFont, weight = 700) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -177,7 +220,7 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
     front: divide(96, mounted ? 3 : 4, 4.4),
     back: divide(96 * (mounted ? 0.76 : 0.83), mounted ? 2 : 3, 5),
   }));
-  function engraving(c, u, frontPx, d) {
+  function engraving(c, u, frontPx, d, pieces) {
     const f = forms[Number(u.kind === '骑')];
     // 原画本体沿局部 x 从 -17 到 16，沿 y 从 -48 到 48。
     c.save();
@@ -234,20 +277,59 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
         line(c, [x - 1, lo, x + w + 1.4, lo], p.outline, 1.1);
       }
     }
-    for (const b of f.back) block(-17, 9.5, b.lo, b.hi, false);
-    for (const b of f.front) block(-1, 17, b.lo, b.hi, true);
+    if (pieces) {
+      c.restore();
+      for (const b of pieces) {
+        const depth = b.front ? 17 : 9.5, width = b.front ? 20.7 : (96 * .83 - 10) / 3;
+        c.save();
+        c.translate(b.x, b.y);
+        c.rotate(b.a);
+        c.scale(b.d / depth, b.w / width);
+        block(-depth / 2, depth, -width / 2, width / 2, b.front);
+        if (u.parentId && b.front) line(c,[7.8, -width/2, 7.8, width/2], '#f5c771', 1);
+        if (b.id === 0 || b.id === 3) {
+          const y = (b.id === 0 ? -1 : 1) * (width / 2 - 2);
+          line(c, [-16, y, -8, y], p.outline, .85);
+          poly(c, [-19,y,-16,y-2,-13,y,-16,y+2], k, p.outline,.7);
+        }
+        c.restore();
+      }
+      return;
+    }
+    // 保持各分段的原尺寸。可选队形在排线原稿的局部坐标中平移和旋转各段。
+    function rank(x, width, blocks, front) {
+      for (const b of blocks) {
+        if (u.shape) {
+          const shift = u.shape.offset(b.mid, front);
+          c.save();
+          c.translate(x + width / 2 + shift.x, b.mid + shift.y);
+          c.rotate(shift.angle);
+          c.translate(-x - width / 2, -b.mid);
+        }
+        block(x, width, b.lo, b.hi, front);
+        if (u.shape) c.restore();
+      }
+    }
+    rank(-17, 9.5, f.back, false);
+    rank(-1, 17, f.front, true);
     for (const sign of [-1, 1]) {
       const y = sign * (f.w * 0.5 - 2);
+      if (u.shape) {
+        const shift = u.shape.offset(sign * f.front.at(-1).mid, true);
+        c.save();
+        c.translate(shift.x, shift.y * 0.89);
+      }
       line(c, [-9, y, 16, y], p.outline, 0.85);
       poly(c, [-11, y, -8, y - 2, -5, y, -8, y + 2], k, p.outline, 0.7);
+      if (u.shape) c.restore();
     }
 
     c.restore();
   }
   // C3 中央尖标独立于队列本体，锚定在正面中点。
-  function arrow(c, { u, d, tip }) {
+  function arrow(c, { u, d, tip, tipY }) {
     c.save();
-    c.translate(d / 2, 0);
+    c.translate(d / 2, tipY);
     c.scale(tip, tip);
     c.translate(-16, 0);
     const p = cloth[u.side];
@@ -289,10 +371,10 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
     c.restore();
   }
 
-  function highlight(c, { w, d, tip, selected }) {
+  function highlight(c, { w, d, tip, selected, frontEdge, backEdge }) {
     const p = w / 2 + 4,
-      back = -d / 2 - 4,
-      front = d / 2 + tip * 10 + 3;
+      back = -backEdge - 4,
+      front = Math.max(frontEdge, d / 2 + tip * 10) + 3;
     c.save();
     c.fillStyle = selected ? '#ffdb742e' : '#fff8c330';
     c.fillRect(back, -p, front - back, p * 2);
@@ -322,16 +404,33 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
   // 先排完全部队列本体，再排旗牌。遇到邻队或控件时，先沿后沿错开，再精简装饰。
   function placeStandard(g, view) {
     const { x, y, cos, sin, d, w, nameWidth, selected } = g;
+    const historical = state.replay?.activeStory;
+    if (historical && (x < 0 || x > view.W || y < 0 || y > view.H)) return false;
     const sign = cos > 0 ? -1 : 1;
     const pad = selected ? 6 : 3;
-    const rear = d / 2 + pad;
+    const rear = g.backEdge + pad;
     const edge = rear * Math.abs(cos) + (w / 2 + pad) * Math.abs(sin);
-    for (const noName of selected ? [false, true] : [true]) {
+    const compact = view.scale < .8 && g.u.overview;
+    for (const noName of selected && !compact ? [false, true] : [true]) {
       const widest = noName ? g.half : Math.max(g.half, nameWidth / 2);
       const half = enamel ? widest : g.half;
       const width = (widest + 1) * s;
       const offset = sign * (edge + width + 2);
       const spots = [[g.dx, g.dy], [offset, -sin * rear], [offset, 0]];
+      // 运动时优先留在指定的一侧，避免转向经过南北轴时铭牌突然换边。
+      const compactSide = view.scale < 0.8 && g.u.compactSide;
+      const side = compactSide || g.u.badgeSide;
+      if (compact) {
+        const [dir, rise, distance = 56] = compact;
+        const dx = dir * (edge + width + distance * view.scale);
+        spots.unshift(...[0, 5, -5, 10, -10, 16, -16].map(y => [dx, rise + y]));
+      } else if (side) {
+        if (compactSide) {
+          // 总览时给邻队和后列让出一段引线，避免转到南北方向时换边。
+          const dx = side * (edge + width + 56 * view.scale);
+          spots.unshift(...[-12, -16, -20, -8].map(dy => [dx, dy]));
+        } else spots.unshift([side * (edge + width + 8), -sin * (rear + 12)]);
+      }
       // 在相邻队列的窄缝中按屏幕像素找最近的可用位置。
       for (let dy = 4; dy <= 34 * s; dy += 2) spots.push([offset, -dy], [offset, dy]);
       if (enamel || selected) {
@@ -341,17 +440,38 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
           for (const dx of [0, offset / 2]) spots.push([dx, end + 15 * s], [dx, -end - (noName ? 15 : 30) * s]);
         } else spots.push([0, end + 38 * s], [0, -end - 33 * s]);
       }
+      if (side) {
+        const opposite = -side * (edge + width + 10);
+        for (const dy of [0, -20, 20, -40, 40]) spots.push([opposite, dy * s]);
+      }
+      if (g.pieces || compact) {
+        // 密集处两枚同师铭牌沿同一侧错开。
+        for (const dir of [side || sign, -(side || sign)]) {
+          for (let i = 1; i <= 6; i++) {
+            for (const dy of [-1,1]) spots.push([dir * (edge + width + 9), dy * i * 13]);
+          }
+        }
+      }
+      if (historical) {
+        // 片段总览中几支同级纵队接近时，继续沿两侧寻找完整旗牌的位置。
+        for(const dir of [side||sign,-(side||sign)]) {
+          for(const gap of [14,48,90]) for(const dy of [0,24,-24,48,-48,72,-72,96,-96])
+            spots.push([dir*(edge+width+gap),dy*s]);
+        }
+      }
       for (const noFlag of enamel || (view.scale < 0.48 && !selected) ? [true] : [false, true]) {
-        for (const [dx, dy] of spots) {
+        for (const [anchor, dy] of spots) {
+          const tab = g.tab * s;
+          const dx = anchor - (anchor <= 0 ? tab : 0);
           const boxes = enamel
-            ? [[x + dx, y + dy + (noName ? 0 : 7.5 * s), width * 2, (noName ? 24 : 39) * s]]
+            ? [[x + dx + tab / 2, y + dy + (noName ? 0 : 7.5 * s), width * 2 + tab, (noName ? 24 : 39) * s]]
             : [[x + dx, y + dy, (half * 2 + 2) * s, 24 * s]];
           if (!noFlag) boxes.push([x + dx, y + dy - 24 * s, 31 * s, 26 * s]);
           if (!enamel && !noName) boxes.push([x + dx, y + dy + 21 * s, (nameWidth + 2) * s, 22 * s]);
           if (boxes.some(([a, b, width, height]) => a < width / 2 || a > view.W - width / 2 ||
             b < height / 2 || b > view.H - height / 2 || !view.clearAt(a, b, width, height))) continue;
           for (const box of boxes) view.reserve(...box);
-          Object.assign(g, { dx, dy, noFlag, noName, half });
+          Object.assign(g, { dx, dy, noFlag, noName, half, badgeRadius: width + tab });
           return true;
         }
       }
@@ -364,7 +484,7 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
     if (view.clearAt) s = clamp(Math.sqrt(view.scale / 1.18), 0.72, 1.35);
     if (enamel) s = clamp(Math.sqrt(view.scale / 1.13), 0.76, 1.38);
     visible.length = 0;
-    for (const u of units) {
+    for (const u of currentUnits()) {
       const g = layout(u, view);
       const { x, y, w, d, cos, sin, tip, selected } = g;
       const margin = Math.max(w / 2 + 20, d / 2 + 165);
@@ -373,21 +493,27 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
       const a = Math.abs(cos),
         b = Math.abs(sin),
         pad = selected ? 12 : 6;
+      const front = Math.max(g.frontEdge, d / 2 + 10 * tip);
+      const offset = (front - g.backEdge) / 2;
+      const length = front + g.backEdge + pad;
       view.reserve(
-        x + cos * 5 * tip,
-        y + sin * 5 * tip,
-        (w + pad) * b + (d + 10 * tip + pad) * a,
-        (w + pad) * a + (d + 10 * tip + pad) * b,
+        x + cos * offset,
+        y + sin * offset,
+        (w + pad) * b + length * a,
+        (w + pad) * a + length * b,
       );
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(u.a);
+      if (u.opacity!=null) ctx.globalAlpha=u.opacity;
       if (selected || state.hoveredId === u.id) highlight(ctx, g);
-      engraving(ctx, u, w, d);
+      engraving(ctx, u, g.bodyWidth, g.bodyDepth, g.pieces);
       arrow(ctx, g);
       ctx.restore();
     }
-    if (view.clearAt) visible.sort((a, b) => Number(b.selected) - Number(a.selected));
+    if (view.clearAt) visible.sort((a, b) => Number(b.selected) - Number(a.selected)
+      || Number(!!b.pieces) - Number(!!a.pieces)
+      || Number(!!b.u.live) - Number(!!a.u.live));
     for (const g of visible) {
       if (view.clearAt) {
         g.hidden = !placeStandard(g, view);
@@ -399,6 +525,7 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
       ctx.save();
       ctx.translate(g.x, g.y);
       ctx.scale(s, s);
+      if (g.u.opacity!=null) ctx.globalAlpha=g.u.opacity;
       if (enamel) enamel.draw(g, state.hoveredId === g.u.id, s, dpr);
       else standard(g);
       ctx.restore();
@@ -413,11 +540,17 @@ function createUnitLayer(ctx, units, state, labelFont, enamel) {
         cross = dy * cos - dx * sin;
       const tx = (dx - g.dx) / s,
         ty = (dy - g.dy) / s;
+      const body = g.pieces ? g.pieces.some(b =>
+        Math.abs((along-b.x)*b.cos + (cross-b.y)*b.sin) <= b.d/2+2 &&
+        Math.abs((cross-b.y)*b.cos - (along-b.x)*b.sin) <= b.w/2+2)
+        || Math.hypot(dx,dy) <= 4 :
+        along >= -g.backEdge - 2 && along <= g.frontEdge + 2 && Math.abs(cross) <= w / 2 + 2;
       return (
-        (Math.abs(along) <= d / 2 + 2 && Math.abs(cross) <= w / 2 + 2) ||
-        (along >= d / 2 && along <= d / 2 + tip * 11 && Math.abs(cross) <= tip * 8) ||
+        body ||
+        (along >= d / 2 && along <= d / 2 + tip * 11 && Math.abs(cross - g.tipY) <= tip * 9) ||
         (!g.hidden && (enamel
-          ? Math.abs(tx) <= g.half && ty >= -12 && ty <= (g.noName ? 12 : 27)
+          ? (Math.abs(tx) <= g.half && ty >= -12 && ty <= (g.noName ? 12 : 27)) ||
+            (g.tab && tx > g.half && tx <= g.half + g.tab && Math.abs(ty) <= 10)
           : (Math.abs(tx) <= g.half && Math.abs(ty) <= 12) ||
           (!g.noFlag && tx >= -15 && tx <= 15 && ty >= -37 && ty < -11) ||
           (selected && !g.noName && Math.abs(tx) <= nameWidth / 2 && ty >= 11 && ty <= 31)))

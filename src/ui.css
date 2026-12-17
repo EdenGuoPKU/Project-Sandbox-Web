@@ -46,6 +46,14 @@ time{font:clamp(12px,.9vw,15px)/1.2 var(--ui-font);letter-spacing:.085em;font-va
 .date i,.date:before,.date:after{width:5px;height:5px;transform:rotate(45deg);background:#805624}
 .date:before,.date:after{content:"";position:absolute;top:-3px;left:-4px}
 .date:after{right:-4px;left:auto}
+#switchMode{pointer-events:auto;gap:5px;padding:1px 7px;color:#402b12;border:1px solid #987542;border-radius:2px;background:linear-gradient(#fff0cc,#dfc08c);font:14px/1.35 var(--ui-font);letter-spacing:.04em;box-shadow:inset 0 0 0 1px #fff0c2}
+#switchMode:before{content:"";width:0;height:0;border:5px solid transparent;border-left:8px solid #604119;border-right:none}
+#switchMode[aria-expanded=true]:before{transform:rotate(180deg)}
+#switchMode:is(:hover,:focus-visible){background:#fff1c5;outline:1px solid #693d16}
+.ui-hidden #switchMode{display:none}
+.historical .date{letter-spacing:.04em;font-family:var(--ui-font)}
+.historical #theatre{font-size:14px}
+@media(max-width:1100px){.historical #theatre,.historical .date i{display:none}}
 
 /* 留下中央战签作为恢复入口，四角腾出的空间重新参与地图排版。 */
 .ui-hidden :is(.army,aside,.compass,footer,nav){display:none}
